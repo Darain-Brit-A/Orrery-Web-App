@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Earth Satellite Tracker 3D</title>
+    <title>Orrery: Satellites around Earth</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%275%27 fill=%27%23f2b64c%27/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -13,12 +15,13 @@
     
     <!-- Navigation Bar -->
     <nav class="navbar">
-        <div class="navbar-container">
-            <a href="../index.html" class="navbar-link">Solar System</a>
-            <a href="index.html" class="navbar-link active">Satellite Explorer</a>
-            <a href="../asteroids/index.html" class="navbar-link">Asteroids</a>
-        </div>
-    </nav>
+    <a class="brand" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.5" ry="5" transform="rotate(-24 12 12)"/><circle cx="21" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg>Orrery</a>
+    <div class="navbar-container">
+        <a href="../index.html" class="navbar-link">Solar System</a>
+        <a href="index.html" class="navbar-link active" aria-current="page">Satellites</a>
+        <a href="../asteroids/index.html" class="navbar-link">Asteroids</a>
+    </div>
+</nav>
 
     <div id="app">
         <!-- 3D Canvas Container -->
@@ -30,8 +33,8 @@
         <!-- Control Panel -->
         <div id="control-panel" class="card">
             <div class="card__header">
-                <h3>Satellite Control Center</h3>
-                <button id="toggle-panel" class="btn btn--sm btn--outline">−</button>
+                <h3>Satellites</h3>
+                <button id="toggle-panel" class="btn btn--sm" aria-label="Collapse or expand panel">−</button>
             </div>
             <div class="card__body" id="panel-content">
                 <!-- Time Controls -->
@@ -41,7 +44,7 @@
                         <button id="time-slower" class="btn btn--sm btn--secondary">0.5x</button>
                         <button id="time-normal" class="btn btn--sm btn--primary">1x</button>
                         <button id="time-faster" class="btn btn--sm btn--secondary">2x</button>
-                        <button id="time-pause" class="btn btn--sm btn--outline">⏸</button>
+                        <button id="time-pause" class="btn btn--sm">Pause</button>
                     </div>
                 </div>
 
@@ -51,23 +54,23 @@
                     <div class="satellite-filters">
                         <label class="filter-item">
                             <input type="checkbox" id="filter-iss" checked>
-                            <span class="status status--success">ISS</span>
+                            <span class="orbit" style="--c:#00ff00">ISS<small>low orbit</small></span>
                         </label>
                         <label class="filter-item">
                             <input type="checkbox" id="filter-starlink" checked>
-                            <span class="status status--info">Starlink</span>
+                            <span class="orbit" style="--c:#00ff00">Starlink<small>low orbit</small></span>
                         </label>
                         <label class="filter-item">
                             <input type="checkbox" id="filter-gps" checked>
-                            <span class="status status--warning">GPS</span>
+                            <span class="orbit" style="--c:#ffaa00">GPS<small>medium orbit</small></span>
                         </label>
                         <label class="filter-item">
                             <input type="checkbox" id="filter-hubble" checked>
-                            <span class="status status--success">Hubble</span>
+                            <span class="orbit" style="--c:#00ff00">Hubble<small>low orbit</small></span>
                         </label>
                         <label class="filter-item">
                             <input type="checkbox" id="filter-geo" checked>
-                            <span class="status status--error">Geostationary</span>
+                            <span class="orbit" style="--c:#ff0000">Geostationary<small>high orbit</small></span>
                         </label>
                     </div>
                 </div>
@@ -91,7 +94,7 @@
 
                 <!-- Real-time Status -->
                 <div class="control-section">
-                    <h4>Real-time Data</h4>
+                    <h4>Data feed</h4>
                     <div class="status-indicator">
                         <div class="status" id="api-status">Connecting...</div>
                         <div class="last-update">Last Update: <span id="last-update-time">Never</span></div>
@@ -170,7 +173,7 @@
         <!-- Loading Screen -->
         <div id="loading-screen">
             <div class="loading-content">
-                <h2>Loading Earth Satellite Tracker</h2>
+                <h2>Loading satellites</h2>
                 <div class="loading-bar">
                     <div class="loading-progress" id="loading-progress"></div>
                 </div>

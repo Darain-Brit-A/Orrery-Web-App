@@ -294,8 +294,8 @@ class SatelliteTracker {
     createSatelliteLabel(satellite) {
         const labelDiv = document.createElement('div');
         labelDiv.className = `satellite-label ${satellite.userData.type}`;
-        labelDiv.textContent = satellite.userData.data.name + 
-            (satellite.userData.data.count > 1 ? ` ${satellite.userData.index + 1}` : '');
+        // One label per constellation keeps the globe readable.
+        labelDiv.textContent = satellite.userData.index ? '' : satellite.userData.data.name;
         
         const label = new THREE.CSS2DObject(labelDiv);
         label.position.set(0, 100, 0); // Offset above satellite
@@ -415,6 +415,7 @@ class SatelliteTracker {
         
         // Panel controls
         document.getElementById('toggle-panel').onclick = () => this.toggleControlPanel();
+        if (window.innerWidth <= 720) this.toggleControlPanel(); // start collapsed on phones
         document.getElementById('close-info').onclick = () => this.closeInfoPanel();
         document.getElementById('close-help').onclick = () => this.closeHelpPanel();
         document.getElementById('help-button').onclick = () => this.openHelpPanel();
@@ -532,7 +533,7 @@ class SatelliteTracker {
     togglePause() {
         this.isPaused = !this.isPaused;
         const btn = document.getElementById('time-pause');
-        btn.textContent = this.isPaused ? '▶' : '⏸';
+        btn.textContent = this.isPaused ? 'Play' : 'Pause';
         btn.classList.toggle('btn--primary', this.isPaused);
     }
 
