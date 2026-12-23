@@ -20,7 +20,9 @@ A 3D orrery in the browser: the Solar System as it stands on any date from 1800 
 * Day and night side of Earth for the time shown
 
 **Asteroids**
-* A handful of near-Earth asteroids compared with Earth at several size scales (a fixed data set, not a live feed)
+* Six near-Earth asteroids (Apophis, Bennu, Florence, 2024 YR4, Toutatis, Geographos) on their real orbits around the Sun
+* Distance from Earth on any day in the coming year, next close flyby, size compared to one scale, and impact risk
+* Orbits, sizes and flybys are a snapshot from JPL taken in December 2026, not a live feed
 
 ## Accuracy
 
@@ -28,6 +30,7 @@ A 3D orrery in the browser: the Solar System as it stands on any date from 1800 
 * Planet positions use JPL's approximate elements, valid 1800 to 2050.
 * Dwarf planets and comets use fixed elements, so they drift from reality further from the present. Tests check them against JPL Horizons on 2026-12-23.
 * The Moon uses its mean motion only.
+* Asteroid orbits are tested against JPL Horizons over 2027. They drift further out, and a close flyby bends an orbit: the app stops showing Apophis after April 2029 and 2024 YR4 after December 2032.
 
 ## Run it
 
@@ -41,7 +44,7 @@ Then open http://localhost:8000. Test the orbit maths with `node --test`.
 
 ## Data and libraries
 
-* [JPL approximate planet positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [Small-Body Database](https://ssd-api.jpl.nasa.gov/sbdb.api) and [Horizons](https://ssd.jpl.nasa.gov/horizons/)
+* [JPL approximate planet positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [Small-Body Database](https://ssd-api.jpl.nasa.gov/sbdb.api), [close approaches](https://ssd-api.jpl.nasa.gov/cad.api), [Sentry](https://cneos.jpl.nasa.gov/sentry/) and [Horizons](https://ssd.jpl.nasa.gov/horizons/)
 * [CelesTrak](https://celestrak.org/) satellite elements
 * [three.js](https://threejs.org/) and [satellite.js](https://github.com/shashwatak/satellite-js)
 

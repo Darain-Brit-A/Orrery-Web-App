@@ -7,10 +7,11 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%275%27 fill=%27%23f2b64c%27/%3E%3C/svg%3E">
     <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <nav class="navbar">
+<nav class="navbar">
     <a class="brand" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.5" ry="5" transform="rotate(-24 12 12)"/><circle cx="21" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg>Orrery</a>
     <div class="navbar-container">
         <a href="../index.html" class="navbar-link">Solar System</a>
@@ -19,243 +20,39 @@
     </div>
 </nav>
 
-    <div id="loading-screen" class="loader">
-        <div class="loading-content">
-            <div class="loading-spinner"></div>
-            <h2>Loading asteroids</h2>
-            <div class="loading-progress">
-                <div class="progress-bar">
-                    <div id="progress-fill" class="progress-fill"></div>
-                </div>
-                <div id="loading-stage" class="loading-stage">Calculating proportional scales...</div>
-            </div>
-        </div>
-    </div>
+<main>
+    <canvas id="canvas" aria-label="Orbits of six near-Earth asteroids around the Sun"></canvas>
+    <div id="labels"></div>
 
-    <div id="app" class="app">
-        <div class="main-content">
-            <canvas id="canvas"></canvas>
-            
-            <details class="controls-panel" open>
-                <summary>
-                    <div class="header">
-                        <h1>Near-Earth asteroids</h1>
-                        <p class="scale-line">Scale: <span id="current-scale-display" class="scale-value">Enhanced (100x)</span></p>
-                        <p class="scale-line">Earth diameter: <span class="scale-value">12,742 km</span></p>
-                    </div>
-                </summary>
-                
-                
-                <div class="control-group">
-                    <label class="form-label" for="scale-mode">Asteroid Scale Mode</label>
-                    <select id="scale-mode" class="form-control">
-                        <option value="realistic">True Scale (1x) - Realistic</option>
-                        <option value="enhanced" selected>Enhanced (100x) - Basic Visibility</option>
-                        <option value="educational">Educational (1000x) - Detailed Study</option>
-                        <option value="comparative">Comparative (10000x) - Interactive</option>
-                    </select>
-                </div>
+    <details id="list" class="panel" open>
+        <summary><h1>Near-Earth asteroids</h1><span class="summary-hint"></span></summary>
+        <p class="note">Bars compare their widths, all to one scale.</p>
+        <div id="rows"></div>
+        <p class="note">Orbits from JPL Horizons, December 2026. Distances in the 3D view are to scale; the dots are not.</p>
+    </details>
 
-                <div class="scale-info" id="scale-info">
-                    <h4>Scale Information</h4>
-                    <div class="scale-details">
-                        <div class="scale-item">
-                            <span class="scale-label">Scaling Factor:</span>
-                            <span id="scale-factor-display" class="scale-value">100x</span>
-                        </div>
-                        <div class="scale-item">
-                            <span class="scale-label">Visibility:</span>
-                            <span id="scale-description">100x larger than realistic for basic visibility</span>
-                        </div>
-                    </div>
-                </div>
+    <aside id="detail" class="panel hidden" aria-live="polite">
+        <header>
+            <h2 id="name"></h2>
+            <button id="close" class="btn btn--sm btn--icon" aria-label="Close details">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </header>
+        <dl id="facts"></dl>
+        <p id="about"></p>
+    </aside>
 
-                <div class="control-group">
-                    <label class="form-label">
-                        <input type="checkbox" id="labels-toggle" checked> Asteroid Labels
-                    </label>
-                </div>
-                <div class="control-group">
-                    <label class="form-label">
-                        <input type="checkbox" id="orbital-paths-toggle" checked> Orbital Trajectories
-                    </label>
-                </div>
-                <div class="control-group">
-                    <label class="form-label">
-                        <input type="checkbox" id="distance-lines-toggle" checked> Distance Vectors
-                    </label>
-                </div>
-                <div class="control-group">
-                    <label class="form-label">
-                        <input type="checkbox" id="stars-toggle" checked> Star Field
-                    </label>
-                </div>
-                <div class="control-group">
-                    <label class="form-label">
-                        <input type="checkbox" id="atmosphere-toggle" checked> Earth Atmosphere
-                    </label>
-                </div>
-                
-                <div class="control-group">
-                    <label class="form-label" for="hazard-filter">Risk Filter</label>
-                    <select id="hazard-filter" class="form-control">
-                        <option value="all">All Asteroids</option>
-                        <option value="HIGH">High Risk Only</option>
-                        <option value="MODERATE">Moderate Risk Only</option>
-                        <option value="LOW">Low Risk Only</option>
-                    </select>
-                </div>
+    <section class="timebar panel" aria-label="Date shown">
+        <button id="play" class="btn btn--primary">Play</button>
+        <time id="date"></time>
+        <input type="range" id="days" min="0" max="365" step="1" value="0" aria-label="Days from today">
+        <button id="today" class="btn">Today</button>
+        <button id="reset" class="btn">Reset view</button>
+    </section>
+</main>
 
-                <div class="control-group">
-                    <label class="form-label" for="distance-scale">Distance Scale</label>
-                    <input type="range" id="distance-scale" min="0.3" max="2.5" step="0.1" value="1" class="slider">
-                    <span id="distance-scale-value">1.0x</span>
-                </div>
-
-                <div class="control-group">
-                    <label class="form-label" for="animation-speed">Animation Speed</label>
-                    <input type="range" id="animation-speed" min="0" max="5" step="0.1" value="1" class="slider">
-                    <span id="animation-speed-value">1.0x</span>
-                </div>
-
-                <div class="control-group">
-                    <button id="reset-camera" class="btn btn--secondary btn--sm">Reset View</button>
-                </div>
-            </details>
-
-            <aside class="side">
-            <div class="size-comparison-panel">
-                <h4>Real-World Size Comparisons</h4>
-                <div id="size-comparisons" class="size-comparisons">
-                    <div class="comparison-item">
-                        <span class="comparison-name">Loading...</span>
-                        <span class="comparison-size">-</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="proportional-info">
-                <div class="proportional-stats">
-                    <h4>Proportional Scale Reference</h4>
-                    <div class="reference-item">
-                        <span class="reference-label">Earth Radius:</span>
-                        <span class="reference-value">6.371 units (6,371 km)</span>
-                    </div>
-                    <div class="reference-item">
-                        <span class="reference-label">Scaling Formula:</span>
-                        <span class="reference-value">diameter_m ÷ 12,742,000 × 6.371</span>
-                    </div>
-                    <div class="reference-item">
-                        <span class="reference-label">Smallest Asteroid:</span>
-                        <span class="reference-value" id="smallest-asteroid">-</span>
-                    </div>
-                    <div class="reference-item">
-                        <span class="reference-label">Largest Asteroid:</span>
-                        <span class="reference-value" id="largest-asteroid">-</span>
-                    </div>
-                </div>
-            </div>
-
-            </aside>
-
-            <div id="info-panel" class="info-panel hidden">
-                <div class="info-header">
-                    <h3 id="asteroid-name">Asteroid Name</h3>
-                    <div class="hazard-indicator">
-                        <span id="hazard-badge" class="status status--error">HIGH RISK</span>
-                    </div>
-                    <button id="close-info" class="close-btn">&times;</button>
-                </div>
-                <div class="info-content">
-                    <div class="info-section">
-                        <h4>Proportional Size Data</h4>
-                        <div class="info-grid">
-                            <div class="info-item">
-                                <span class="info-label">Real Diameter:</span>
-                                <span id="real-diameter" class="measurement-value">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">True Proportional Size:</span>
-                                <span id="true-proportional-size" class="measurement-value">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Current Scale Factor:</span>
-                                <span id="current-scale-factor" class="measurement-value">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Displayed Size:</span>
-                                <span id="displayed-size" class="measurement-value">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Size Comparison:</span>
-                                <span id="size-comparison" class="comparison-text">-</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="info-section">
-                        <h4>Distance & Risk Assessment</h4>
-                        <div class="info-grid">
-                            <div class="info-item">
-                                <span class="info-label">Current Distance:</span>
-                                <span id="current-distance" class="distance-value">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Closest Approach:</span>
-                                <span id="closest-approach" class="distance-value">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Approach Date:</span>
-                                <span id="approach-date">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Impact Energy:</span>
-                                <span id="impact-energy">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Crater Size:</span>
-                                <span id="crater-size">-</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="info-section">
-                        <h4>Physical Properties</h4>
-                        <div class="info-grid">
-                            <div class="info-item">
-                                <span class="info-label">Mass:</span>
-                                <span id="asteroid-mass">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Density:</span>
-                                <span id="asteroid-density">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Composition:</span>
-                                <span id="asteroid-type">-</span>
-                            </div>
-                            <div class="info-item">
-                                <span class="info-label">Rotation Period:</span>
-                                <span id="rotation-period">-</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="info-section">
-                        <h4>Scientific Description</h4>
-                        <p id="asteroid-description">-</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="instructions">
-                <p>Drag to orbit, scroll to zoom, click an asteroid for its size and risk.</p>
-            </div>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-    <script>if (innerWidth <= 720) document.querySelector(".controls-panel").open = false;</script>
-    <script src="app.js"></script>
+<script src="../orbit.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
