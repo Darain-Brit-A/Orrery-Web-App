@@ -36,6 +36,9 @@ summary::-webkit-details-marker { display: none; }
 
 @media (max-width: 720px) {
   #control-panel { left: var(--gap); width: auto; max-height: 55%; }
-  #info-panel { right: var(--gap); width: auto; max-height: 50%; overflow-y: auto; z-index: 30; }
-  .actions { gap: 6px; }
+  /* At the bottom, so the chosen satellite stays visible in the middle */
+  #info-panel { top: auto; bottom: 122px; right: var(--gap); width: auto; max-height: 34%; overflow-y: auto; z-index: 30; }
+  .actions { gap: 5px; flex-wrap: nowrap; margin: 0; width: 100%; justify-content: space-between; }
+  .actions .btn { padding: 0 9px; font-size: 13px; }
+  #info-content div { padding: 5px 0; }
 }

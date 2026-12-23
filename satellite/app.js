@@ -80,6 +80,7 @@ let paused = false;
 let selected = null;
 let previousFrame = performance.now();
 let lastReadout = 0;
+let failed = 0; // groups that could not be loaded
 
 function place(item, date) {
     const state = satellite.propagate(item.record, date);
@@ -171,7 +172,9 @@ function readout() {
         ['Longitude', `${satellite.degreesLong(geo.longitude).toFixed(2)}°`],
         ['One orbit', `${((2 * Math.PI) / item.record.no).toFixed(1)} minutes`],
         ['Inclination', `${THREE.MathUtils.radToDeg(item.record.inclo).toFixed(1)}°`],
-        ['Catalogue number', item.record.satnum]
+        ['Catalogue number', item.record.satnum],
+        // Predictions degrade as the time shown moves away from this
+        ['Orbit measured', new Date((item.record.jdsatepoch - 2440587.5) * 86400000).toISOString().slice(0, 10)]
     ];
     const list = $('info-content');
     list.replaceChildren(...rows.map(([term, value]) => {
@@ -272,14 +275,19 @@ $('search').addEventListener('submit', (e) => {
         .filter(item => item.name.toUpperCase().includes(query))
         .map(item => ({ group, item })));
     const match = matches.find(m => m.item.name.toUpperCase() === query) || matches[0];
+    const loading = Object.keys(groups).length + failed < Object.keys(GROUPS).length;
     $('search-result').textContent = match
         ? (matches.length > 1 ? `${matches.length} matches, showing ${match.item.name}` : '')
+        : loading ? 'Orbits are still loading. Try again in a moment.'
         : `No satellite here is named "${$('query').value.trim()}"`;
     if (!match) return;
     const box = document.querySelector(`[data-group="${match.group.id}"]`);
     box.checked = match.group.points.visible = true;
     select(match.group, match.item);
-    camera.position.set(...toScene(match.item.eci)).setLength(Math.max(camera.position.length(), 3));
+    // Turn to face it, keeping the current zoom
+    const distance = Math.max(camera.position.length(), 3);
+    camera.position.set(...toScene(match.item.eci)).setLength(distance);
+    if (innerWidth <= 720) $('control-panel').open = false;
 });
 $('close-info').addEventListener('click', () => select(null, null));
 $('rate').addEventListener('change', (e) => { rate = Number(e.target.value); });
@@ -311,6 +319,7 @@ Promise.all(Object.entries(GROUPS).map(async ([id, config]) => {
     } catch (error) {
         console.error(`Could not load ${id}:`, error);
         count.textContent = 'unavailable';
+        failed++;
         return false;
     }
 })).then(results => {
