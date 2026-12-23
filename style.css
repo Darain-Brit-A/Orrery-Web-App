@@ -88,7 +88,8 @@
   .index.open { display: block; }
   .index-toggle { display: inline-flex; }
   .dock-row { gap: 6px; }
-  .dock .btn:not(.btn--icon) { padding: 0 9px; }
+  .dock .btn:not(.btn--icon) { padding: 0 7px; font-size: 13px; }
+  .dock-row { gap: 4px; }
   .dock { left: var(--gap); max-width: none; width: auto; }
   .layers { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; }
   .chip { flex: none; }

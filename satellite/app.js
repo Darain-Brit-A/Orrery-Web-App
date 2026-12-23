@@ -473,6 +473,8 @@ class SatelliteTracker {
     }
 
     onKeyDown(event) {
+        // Let Space press a focused button or checkbox
+        if (event.code === 'Space' && event.target.closest('button, input')) return;
         switch(event.code) {
             case 'Space':
                 event.preventDefault();
