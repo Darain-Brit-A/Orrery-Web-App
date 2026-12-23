@@ -57,8 +57,8 @@ const earth = new THREE.Mesh(
     new THREE.SphereGeometry(1, 96, 64),
     new THREE.MeshLambertMaterial({ map: new THREE.TextureLoader().load('../img/earth.jpg') })
 );
-const sun = new THREE.DirectionalLight(0xffffff, 1);
-scene.add(earth, sun, new THREE.AmbientLight(0x8d9bc4, 0.35));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+scene.add(earth, sun, new THREE.AmbientLight(0x9fb0dc, 0.75));
 
 const starPositions = new Float32Array(9000).map(() => Math.random() - 0.5);
 for (let i = 0; i < starPositions.length; i += 3) {
@@ -95,7 +95,8 @@ function addGroup(id, satellites) {
     const geometry = new THREE.BufferGeometry()
         .setAttribute('position', new THREE.BufferAttribute(new Float32Array(satellites.length * 3), 3));
     const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-        color: config.color, size: config.size, sizeAttenuation: false
+        color: config.color, size: config.size, sizeAttenuation: false,
+        transparent: true, opacity: id === 'starlink' ? 0.55 : 1
     }));
     points.frustumCulled = false;
     points.visible = document.querySelector(`[data-group="${id}"]`).checked;

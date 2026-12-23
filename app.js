@@ -248,7 +248,7 @@ class SolarSystem {
     }
 
     homePosition() {
-        return window.innerWidth <= 720 ? new THREE.Vector3(0, 70, 120) : new THREE.Vector3(0, 40, 70);
+        return window.innerWidth <= 720 ? new THREE.Vector3(0, 105, 100) : new THREE.Vector3(0, 56, 60);
     }
     
     setupRenderer() {
@@ -274,7 +274,7 @@ class SolarSystem {
     
     setupLighting() {
         // Sun light
-        const sunLight = new THREE.PointLight(0xffffff, 2, 1000);
+        const sunLight = new THREE.PointLight(0xffffff, 1.25, 1000);
         sunLight.position.set(0, 0, 0);
         sunLight.castShadow = true;
         sunLight.shadow.mapSize.width = 2048;
@@ -360,7 +360,7 @@ class SolarSystem {
         planet.castShadow = true;
         planet.receiveShadow = true;
 
-        this.createOrbit(planet.name, planetData.color, 0.28);
+        this.createOrbit(planet.name, planetData.color, 0.85);
 
         // Add rings for Saturn and Uranus
         if (planetData.name === 'Saturn' || planetData.name === 'Uranus') {
@@ -381,7 +381,7 @@ class SolarSystem {
         dwarfPlanet.castShadow = true;
         dwarfPlanet.receiveShadow = true;
         
-        this.createOrbit(dwarfPlanet.name, dwarfPlanetData.color, 0.22);
+        this.createOrbit(dwarfPlanet.name, dwarfPlanetData.color, 0.4);
         
         // Add rings for Haumea
         if (dwarfPlanetData.name === 'Haumea') {
@@ -410,7 +410,7 @@ class SolarSystem {
         // Create comet tail
         this.createCometTail(comet, cometData);
         
-        this.createOrbit(comet.name, cometData.orbitColor, 0.18);
+        this.createOrbit(comet.name, cometData.orbitColor, 0.25);
         
         this.scene.add(comet);
         this.celestialObjects[comet.name] = comet;
@@ -440,16 +440,46 @@ class SolarSystem {
         this.celestialObjects.moon = moon;
     }
     
+    // Orbits are lit where the body has just been and fade out ahead of it,
+    // so a glance shows where everything is and which way it is going.
     createOrbit(id, color, opacity) {
         const points = Orbit.orbitPath(id, this.jd, 360).map(p => toScene(p));
-        const line = new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints(points),
-            new THREE.LineBasicMaterial({ color, transparent: true, opacity })
-        );
+        const geometry = new THREE.BufferGeometry().setFromPoints(points);
+        geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(points.length * 3), 3));
+        const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({
+            vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        }));
+        line.userData = {
+            id, points, opacity, color: new THREE.Color(color),
+            closed: points[0].distanceTo(points[points.length - 1]) < 0.5
+        };
         this.scene.add(line);
         this.orbitLines.push(line);
     }
-    
+
+    updateTrails() {
+        this.orbitLines.forEach(line => {
+            const { id, points, opacity, color, closed } = line.userData;
+            const object = this.celestialObjects[id];
+            if (!object) return;
+            let head = 0;
+            points.forEach((p, i) => {
+                if (p.distanceToSquared(object.position) < points[head].distanceToSquared(object.position)) head = i;
+            });
+            const selected = object === this.selectedObject;
+            line.material.opacity = selected ? 1 : opacity;
+            const colors = line.geometry.attributes.color;
+            const length = closed ? points.length - 1 : points.length;
+            points.forEach((p, i) => {
+                let behind = (head - i) / length;
+                if (behind < 0) behind = closed ? behind + 1 : 1;
+                const light = 0.14 + 0.86 * Math.max(0, 1 - behind) ** (selected ? 1.5 : 3);
+                colors.setXYZ(i, color.r * light, color.g * light, color.b * light);
+            });
+            colors.needsUpdate = true;
+        });
+    }
+
     // A cone with its tip on the nucleus; updateCometTail points it away from the Sun.
     createCometTail(comet, cometData) {
         const length = cometData.tailLength * 0.05;
@@ -649,12 +679,26 @@ class SolarSystem {
         const point = new THREE.Vector3();
         const ordered = [...this.labels].sort((a, b) => (b.obj === this.selectedObject) - (a.obj === this.selectedObject));
 
+        const blockers = [this.celestialObjects.sun, this.selectedObject].filter(b => b && b.geometry);
+        const ray = new THREE.Vector3();
+        const toCentre = new THREE.Vector3();
+        const hidden = (obj) => blockers.some(b => {
+            if (b === obj) return false;
+            ray.copy(obj.position).sub(this.camera.position);
+            const reach = ray.length();
+            ray.divideScalar(reach);
+            toCentre.copy(b.position).sub(this.camera.position);
+            const along = toCentre.dot(ray);
+            const radius = b.geometry.parameters.radius;
+            return along > 0 && along < reach && toCentre.lengthSq() - along * along < radius * radius;
+        });
+
         ordered.forEach(({ el, obj, width: w }) => {
             point.copy(obj.position).project(this.camera);
             const x = (point.x + 1) / 2 * width;
             const y = (1 - point.y) / 2 * height;
             const box = { x: x - w / 2, y: y + 8, w, h: 18 };
-            const free = this.showLabels && point.z < 1 && x > 0 && x < width && y > 0 && y < height &&
+            const free = this.showLabels && !hidden(obj) && point.z < 1 && x > 0 && x < width && y > 0 && y < height &&
                 !placed.some(p => box.x < p.x + p.w && box.x + box.w > p.x && box.y < p.y + p.h && box.y + box.h > p.y);
             el.style.display = free ? '' : 'none';
             if (!free) return;
@@ -783,13 +827,15 @@ class SolarSystem {
         this.selectObject(obj);
     }
 
-    // Look from the far side of the body so the Sun never blocks the view
+    // Look from beside the body and a little sunward, so its lit side shows
+    // and the Sun stays out of the way
     viewOffset(obj, distance) {
         const outward = obj.position.clone().setY(0);
         if (outward.lengthSq() === 0) return new THREE.Vector3(distance, distance * 0.5, distance);
         outward.normalize();
         const side = new THREE.Vector3(-outward.z, 0, outward.x);
-        return outward.add(side).multiplyScalar(distance).setY(distance * 0.6);
+        return side.addScaledVector(outward, -0.7).normalize()
+            .multiplyScalar(distance * 1.3).setY(distance * 0.55);
     }
 
     // Fly to a moving body, then keep it centred while it orbits.
@@ -811,6 +857,21 @@ class SolarSystem {
             this.follow.last.copy(this.follow.obj.position);
         }
         this.controls.update();
+    }
+
+    // On phones the detail card covers the top, so centre the view in what is left
+    frameAroundCard() {
+        const card = document.getElementById('info-panel');
+        let shift = 0;
+        if (window.innerWidth <= 720 && card.classList.contains('active')) {
+            const dock = document.querySelector('.dock').offsetTop;
+            shift = Math.round((card.offsetTop + card.offsetHeight + dock) / 2 - (window.innerHeight + 52) / 2);
+        }
+        if (shift === this.viewShift) return;
+        this.viewShift = shift;
+        const width = window.innerWidth, height = window.innerHeight - 52;
+        if (shift) this.camera.setViewOffset(width, height, 0, -shift, width, height);
+        else this.camera.clearViewOffset();
     }
 
     clearSelection() {
@@ -853,6 +914,7 @@ class SolarSystem {
     }
 
     handleResize() {
+        this.viewShift = null; // recompute for the new size
         const { clientWidth: w, clientHeight: h } = this.renderer.domElement.parentElement;
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
@@ -951,9 +1013,11 @@ class SolarSystem {
         }
 
         this.updateCamera();
+        this.frameAroundCard();
         this.renderer.render(this.scene, this.camera);
         this.updateLabels();
         if (this.frameCount++ % 6 === 0) {
+            this.updateTrails();
             this.drawMap();
             this.showDate();
         }

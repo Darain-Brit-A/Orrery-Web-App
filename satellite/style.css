@@ -13,7 +13,7 @@ summary::-webkit-details-marker { display: none; }
 [open] .summary-hint::after { content: 'Hide'; }
 #control-panel:not([open]) .card__header { border-bottom: 0; }
 
-#control-panel { top: calc(var(--bar) + var(--gap)); right: var(--gap); width: 272px; max-height: calc(100% - var(--bar) - 92px); overflow-y: auto; scrollbar-width: thin; }
+#control-panel { top: calc(var(--bar) + var(--gap)); left: var(--gap); width: 272px; max-height: calc(100% - var(--bar) - 92px); overflow-y: auto; scrollbar-width: thin; }
 .search { display: flex; gap: 6px; }
 .search input { flex: 1; min-width: 0; min-height: 32px; padding: 0 10px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .note { color: var(--muted); font-size: 12px; }
@@ -24,7 +24,7 @@ summary::-webkit-details-marker { display: none; }
 .orbit::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .orbit small { margin-left: auto; color: var(--muted); font-size: 12px; }
 
-#info-panel { top: calc(var(--bar) + var(--gap)); left: var(--gap); width: 288px; }
+#info-panel { top: calc(var(--bar) + var(--gap)); right: var(--gap); width: 288px; }
 #info-content div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
 #info-content div + div { border-top: 1px solid var(--line); }
 #info-content dt { color: var(--muted); }
@@ -33,6 +33,10 @@ summary::-webkit-details-marker { display: none; }
 #bottom-bar { position: fixed; z-index: 15; left: var(--gap); right: var(--gap); bottom: var(--gap); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; padding: 8px 8px 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .actions select { width: auto; }
+
+@media (min-width: 721px) {
+  #bottom-bar { width: fit-content; margin-inline: auto; }
+}
 
 @media (max-width: 720px) {
   #control-panel { left: var(--gap); width: auto; max-height: 55%; }

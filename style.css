@@ -50,17 +50,11 @@
 .field { min-height: 32px; border: 1px solid var(--line); border-radius: var(--radius-sm); background-color: var(--raised); }
 input.field { width: 132px; padding: 0 8px; }
 select.field { width: auto; }
-.layers { border-top: 1px solid var(--line); padding-top: 8px; gap: 6px; }
-.chip { position: relative; cursor: pointer; }
-.chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; }
-.chip span {
-  display: block; padding: 3px 11px; border-radius: 99px; font-size: 13px;
-  border: 1px solid var(--line); color: var(--muted); pointer-events: none;
-  transition: background-color .15s ease-out, color .15s ease-out;
-}
-.chip input:checked + span { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
-.chip input:checked + span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
-.chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layers summary { list-style: none; }
+.layers summary::-webkit-details-marker { display: none; }
+.layers[open] summary { border-color: var(--line-strong); }
+.layers-menu { position: absolute; right: 0; bottom: calc(100% + 8px); width: 180px; padding: 8px 14px; transform-origin: bottom right; transition: opacity .15s var(--ease), transform .15s var(--ease); }
+@starting-style { .layers-menu { opacity: 0; transform: scale(.96); } }
 
 /* System map */
 .minimap { position: fixed; z-index: 15; right: var(--gap); bottom: var(--gap); width: 200px; height: 200px; border-radius: 50%; overflow: hidden; }
@@ -92,13 +86,10 @@ select.field { width: auto; }
   .dock .btn:not(.btn--icon) { padding: 0 7px; font-size: 13px; }
   .dock-row { gap: 4px; }
   .dock { left: var(--gap); max-width: none; width: auto; }
-  .layers { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; }
-  .chip { flex: none; }
   input.field, select.field { order: 3; flex: 1 1 40%; min-width: 0; min-height: 44px; font-size: 13px; }
   .info-panel { left: var(--gap); width: auto; max-height: 42%; min-height: 0; }
 }
 
 @media (pointer: coarse) {
   .nav-btn { min-height: 44px; }
-  .chip span { padding: 10px 14px; }
 }

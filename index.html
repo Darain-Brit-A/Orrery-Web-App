@@ -73,15 +73,18 @@
                 <option value="-365">Back 1 year/s</option>
             </select>
             <button id="reset-view" class="btn">Reset view</button>
+            <details id="layers" class="layers">
+                <summary class="btn">Layers</summary>
+                <div class="layers-menu panel">
+                    <label class="check"><input type="checkbox" id="orbit-lines-toggle" checked><span>Orbits</span></label>
+                    <label class="check"><input type="checkbox" id="labels-toggle" checked><span>Labels</span></label>
+                    <label class="check"><input type="checkbox" id="asteroids-toggle" checked><span>Asteroids</span></label>
+                    <label class="check"><input type="checkbox" id="rings-toggle" checked><span>Rings</span></label>
+                    <label class="check"><input type="checkbox" id="comet-tails-toggle" checked><span>Comet tails</span></label>
+                    <label class="check"><input type="checkbox" id="stars-toggle" checked><span>Stars</span></label>
+                </div>
+            </details>
             <button id="screenshot-btn" class="btn btn--icon" aria-label="Save screenshot" title="Save screenshot"><svg class="icon" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-        </div>
-        <div class="dock-row layers">
-            <label class="chip"><input type="checkbox" id="orbit-lines-toggle" checked><span>Orbits</span></label>
-            <label class="chip"><input type="checkbox" id="labels-toggle" checked><span>Labels</span></label>
-            <label class="chip"><input type="checkbox" id="asteroids-toggle" checked><span>Asteroids</span></label>
-            <label class="chip"><input type="checkbox" id="rings-toggle" checked><span>Rings</span></label>
-            <label class="chip"><input type="checkbox" id="comet-tails-toggle" checked><span>Comet tails</span></label>
-            <label class="chip"><input type="checkbox" id="stars-toggle" checked><span>Stars</span></label>
         </div>
     </section>
 
@@ -96,5 +99,11 @@
 
 <script src="orbit.js"></script>
 <script src="app.js"></script>
+<script>
+    // Close the layer menu when you click away or press Escape
+    const layers = document.getElementById('layers');
+    addEventListener('pointerdown', (e) => { if (!layers.contains(e.target)) layers.open = false; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') layers.open = false; });
+</script>
 </body>
 </html>
