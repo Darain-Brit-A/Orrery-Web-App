@@ -292,13 +292,20 @@ class SatelliteTracker {
     }
 
     createSatelliteLabel(satellite) {
-        const labelDiv = document.createElement('div');
-        labelDiv.className = `satellite-label ${satellite.userData.type}`;
-        // One label per constellation keeps the globe readable.
-        labelDiv.textContent = satellite.userData.index ? '' : satellite.userData.data.name;
+        // A dot you can click, plus one name per constellation.
+        const { data, index, type } = satellite.userData;
+        const name = data.name + (data.count > 1 ? ` ${index + 1}` : '');
+        const labelDiv = document.createElement('button');
+        labelDiv.className = `satellite-label ${type}`;
+        labelDiv.style.setProperty('--c', '#' + this.getSatelliteColor(data.type).toString(16).padStart(6, '0'));
+        labelDiv.setAttribute('aria-label', name);
+        labelDiv.title = name;
+        labelDiv.innerHTML = '<i></i>';
+        if (!index) labelDiv.append(data.name);
+        labelDiv.addEventListener('click', () => this.selectSatellite(satellite));
         
         const label = new THREE.CSS2DObject(labelDiv);
-        label.position.set(0, 100, 0); // Offset above satellite
+        label.position.set(0, 0, 0);
         satellite.add(label);
         
         this.satelliteLabels.push(label);
@@ -512,9 +519,8 @@ class SatelliteTracker {
         const velocity = (2 * Math.PI * satellite.userData.altitude) / (data.orbitalPeriod * 60);
         document.getElementById('info-velocity').textContent = `${velocity.toFixed(2)} km/s`;
         
-        // Calculate distance from camera
-        const distance = this.camera.position.distanceTo(satellite.position);
-        document.getElementById('info-distance').textContent = `${(distance / 1000).toFixed(0)} km`;
+        // The scene is in kilometres with Earth at the origin
+        document.getElementById('info-distance').textContent = `${Math.round(satellite.position.length()).toLocaleString()} km`;
         
         panel.classList.remove('hidden');
     }
@@ -566,9 +572,7 @@ class SatelliteTracker {
     }
 
     toggleLabels(show) {
-        this.satelliteLabels.forEach(label => {
-            label.visible = show;
-        });
+        document.body.classList.toggle('no-labels', !show); // names only; dots stay clickable
     }
 
     toggleOrbits(show) {

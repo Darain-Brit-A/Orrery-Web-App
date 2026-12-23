@@ -3,9 +3,15 @@
 #three-canvas { display: block; }
 #label-renderer { position: absolute; top: 0; left: 0; pointer-events: none; }
 .satellite-label {
-  padding: 0 4px; font: 500 11px var(--font); white-space: nowrap;
+  display: flex; align-items: center; gap: 4px; padding: 6px; pointer-events: auto; cursor: pointer;
+  background: none; border: 0; font: 500 11px var(--font); white-space: nowrap;
   color: #dbe2f4; text-shadow: 0 1px 3px #000, 0 0 2px #000;
+  /* CSS2DRenderer centres the element; shift so the dot sits on the satellite */
+  translate: calc(50% - 10px) 0;
 }
+.satellite-label i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #000; }
+.satellite-label:hover { color: var(--accent); z-index: 2; }
+.no-labels .satellite-label { font-size: 0; translate: none; }
 
 .card { position: fixed; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .card__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
