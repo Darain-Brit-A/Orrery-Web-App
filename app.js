@@ -259,7 +259,7 @@ class SolarSystem {
         });
         this.handleResize();
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.enabled = false; // distances are squashed, so shadows would be false
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
     

@@ -46,6 +46,7 @@ Then open http://localhost:8000. Test the orbit maths with `node --test`.
 
 * [JPL approximate planet positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [Small-Body Database](https://ssd-api.jpl.nasa.gov/sbdb.api), [close approaches](https://ssd-api.jpl.nasa.gov/cad.api), [Sentry](https://cneos.jpl.nasa.gov/sentry/) and [Horizons](https://ssd.jpl.nasa.gov/horizons/)
 * [CelesTrak](https://celestrak.org/) satellite elements
+* Earth map: [NASA Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) (NASA Earth Observatory)
 * [three.js](https://threejs.org/) and [satellite.js](https://github.com/shashwatak/satellite-js)
 
 ## 🤝 Colaborators 

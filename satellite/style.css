@@ -1,7 +1,7 @@
 /* Satellite view */
 #three-canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 #labels { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.sat-label { position: absolute; top: 0; left: 0; margin: -8px 0 0 8px; font-size: 12px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.sat-label { position: absolute; top: 0; left: 0; margin: -8px 0 0 16px; font-size: 12px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 
 .card { position: fixed; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .card__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
