@@ -1,97 +1,49 @@
-# 🌌 Interactive Orrery & Space Explorer
+# 🌌 Orrery
 
-An interactive, browser-based **orrery web app** that visualizes the Solar System in 3D and lets you explore **planets, dwarf planets, comets, the asteroid belt, Near‑Earth Objects (NEAs), Potentially Hazardous Asteroids (PHAs), and live satellites** with orbital paths and trails. Includes rich textures, background starfield, per‑object info panels, navigation controls, and real‑time satellite tracking.
+A 3D orrery in the browser: the Solar System as it stands on any date from 1800 to 2050, and the satellites around Earth right now.
 
-> Built with **HTML, CSS, JavaScript**, Three.js, and public space-data APIs.
+**[Open the app](https://darain-brit-a.github.io/Orrery-Web-App/)**
 
----
+## What's in it
 
-## ✨ Features
+**Solar System**
+* The Sun, eight planets, five dwarf planets, six comets, the Moon and an asteroid belt
+* Positions computed from NASA JPL orbital elements, with elliptical, inclined orbits
+* Pick a date, run time forwards or backwards, and fly to any object
+* Live distance from the Sun and from Earth for the selected object
+* Shareable links, such as `index.html#halley-s-comet&date=1986-02-09`
 
-* **Realistic 3D Solar System**
+**Satellites**
+* ISS, Hubble, Starlink, GPS, weather and geostationary satellites
+* Current orbits from CelesTrak, propagated with SGP4 (satellite.js)
+* Search by name, click a satellite to see its orbit, altitude and speed
+* Day and night side of Earth for the time shown
 
-  * Sun + all 8 planets with **scaled** radii, distances, axial spin, and **elliptical orbits**
-  * **High‑res textures** (NASA image assets) and **outer‑planet rings**
-  * **Background starfield** for depth
+**Asteroids**
+* A handful of near-Earth asteroids compared with Earth at several size scales (a fixed data set, not a live feed)
 
-* **Dwarf Planets**: **Pluto, Ceres, Eris, Makemake, Haumea** with orbits and info cards
+## Accuracy
 
-* **Comets (with trails)**: **1P/Halley, C/1995 O1 Hale‑Bopp, C/2020 F3 NEOWISE, C/2011 W3 Lovejoy, C/2006 P1 McNaught, 67P/Churyumov–Gerasimenko**
+* Screen distances in the Solar System view are compressed so everything fits, and bodies are not to size. The distances in the detail card are real.
+* Planet positions use JPL's approximate elements, valid 1800 to 2050.
+* Dwarf planets and comets use fixed elements, so they drift from reality further from the present. Tests check them against JPL Horizons on 2026-12-23.
+* The Moon uses its mean motion only.
 
-* **Asteroid Belt**
+## Run it
 
-  * Procedural field + sample named bodies
+It is a static site with no build step:
 
-* **Near‑Earth Objects (NEOs) & PHAs**
+```sh
+python -m http.server 8000
+```
 
-  * Fetches live/near‑real‑time NEA lists
-  * **Risk tags** (safe / watch / PHA) with size, composition, approach data, and orbit viz
+Then open http://localhost:8000. Test the orbit maths with `node --test`.
 
-* **Satellite Explorer** (toggle from top navigation)
+## Data and libraries
 
-  * Predicts **real‑time satellite positions** from TLEs
-  * Draws orbital tracks; jump‑to satellite
-
-* **Navigation Panel**
-
-  * Quick‑jump to any body (search & list)
-  * Focus/track camera; pause/resume orbit
-
-* **Per‑Object Details**
-
-  * Name, type, orbital period, semi‑major axis, eccentricity, inclination, rotation, size, composition (where available)
-
-* **Customization**
-
-  * Toggle orbits, trails, labels
-  * Time scale (speed up/slow down), units, visual themes
-
----
-
-## 🧱 Tech Stack
-
-* **Core**: HTML, CSS, JavaScript (Vanilla)
-* **3D Engine**: \[Three.js]
-* **Controls**: OrbitControls (camera), custom UI
-* **Data**: public APIs & static JSON caches
-
-> The app is framework‑agnostic and runs as a static site (works on GitHub Pages).
-
----
-
-## 🔗 Data Sources (APIs)
-
-> **Note:** You can swap any of these for your preferred providers—these are typical choices.
-
-* **NEOs / PHAs**: NASA NeoWs (Near‑Earth Object Web Service)
-* **Small‑Body Meta**: JPL SBDB (Small‑Body Database) API
-* **Comet Elements**: MPC/JPL small‑body catalogs (converted to JSON)
-* **Satellites (TLEs)**: CelesTrak TLE endpoints (or Space‑Track.org if you have an account)
-* **Textures**: NASA/USGS/ESA public domain imagery
-
----
-
-## 🗺️ Future Possible Improvements
-
-* **Physics Upgrade**: N‑body perturbations for moons and resonances; integrate SPICE kernels for high‑fidelity ephemerides
-* **Moons Pack**: Add major moons (Io, Europa, Ganymede, Titan, Triton, etc.) with eclipse/shadow casting
-* **Lighting & Shadows**: Cascaded shadows, HDR environment maps, sun glare/bloom toggle, night‑lights for Earth
-* **Labeling UX**: Smart label decluttering and scaling; hover tooltips with miniature orbit thumbnails
-* **Data Freshness**: Auto‑scheduler to refresh NEOs daily and TLEs every 6–12 hours; show “last updated” badges
-* **Analytics & Filters**: Filter NEOs by MOID, H‑mag, delta‑V; sort by risk score; compare multiple objects side‑by‑side
-* **Time Controls**: Date/time scrubber with presets (perihelion, opposition, conjunction)
-* **Mission Overlays**: Render spacecraft trajectories (Voyager, Juno, JUICE, Lucy, DART) with flyby markers
-* **AR/VR Mode**: WebXR support for headset viewing; AR scale mode for classrooms
-* **Education Mode**: Step‑through lessons, quizzes, and narrated tours per planet/comet
-* **Shareable Views**: Deep‑link camera/selection state in URL; export snapshots/GIFs
-* **Offline Cache**: Service Worker to cache textures and last known datasets
-* **Performance**: GPU instancing for asteroid belt; impostors/billboards beyond a distance cutoff
-* **Accessibility**: Keyboard navigation, high‑contrast theme, screen‑reader summaries of selected object
-* **Localization**: i18n strings and units (km/mi, AU) with auto‑detect
-* **Testing & CI**: Visual regression tests for scene; unit tests for orbit math; GitHub Actions for lint/build/deploy
-* **Plugin System**: Simple API to add new catalogs (exoplanets, NEO mission targets) without touching the core
-
----
+* [JPL approximate planet positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [Small-Body Database](https://ssd-api.jpl.nasa.gov/sbdb.api) and [Horizons](https://ssd.jpl.nasa.gov/horizons/)
+* [CelesTrak](https://celestrak.org/) satellite elements
+* [three.js](https://threejs.org/) and [satellite.js](https://github.com/shashwatak/satellite-js)
 
 ## 🤝 Colaborators 
 
