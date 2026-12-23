@@ -3,343 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Solar System Simulation</title>
+    <title>Orrery: 3D Solar System</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%275%27 fill=%27%23f2b64c%27/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <nav class="navbar">
-        <div class="navbar-container">
-            <a href="index.html" class="navbar-link active">Solar System</a>
-            <a href="satellite/index.html" class="navbar-link">Satellite Explorer</a>
-            <a href="asteroids/index.html" class="navbar-link">Asteroids</a>
-        </div>
-    </nav>
-
-    <!-- Loading Screen -->
-    <div id="loading-screen" class="loading-screen">
-        <div class="loading-content">
-            <div class="loading-logo">
-                <h1>Solar System Explorer</h1>
-                <div class="loading-tagline">Professional 3D Space Simulation</div>
-            </div>
-            <div class="loading-bar-container">
-                <div class="loading-bar">
-                    <div class="loading-progress" id="loading-progress"></div>
-                </div>
-                <div class="loading-text" id="loading-text">Initializing Universe...</div>
-            </div>
-            <div class="loading-stats">
-                <div class="loading-stat">
-                    <span class="stat-label">Stars:</span>
-                    <span class="stat-value">25,000+</span>
-                </div>
-                <div class="loading-stat">
-                    <span class="stat-label">Asteroids:</span>
-                    <span class="stat-value">2,000+</span>
-                </div>
-                <div class="loading-stat">
-                    <span class="stat-label">Celestial Bodies:</span>
-                    <span class="stat-value">19+</span>
-                </div>
-            </div>
-        </div>
+<nav class="navbar">
+    <a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.5" ry="5" transform="rotate(-24 12 12)"/><circle cx="21" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg>Orrery</a>
+    <div class="navbar-container">
+        <a href="index.html" class="navbar-link active" aria-current="page">Solar System</a>
+        <a href="satellite/index.html" class="navbar-link">Satellites</a>
+        <a href="asteroids/index.html" class="navbar-link">Asteroids</a>
     </div>
+</nav>
 
-    <!-- Main Application -->
-    <div id="app" class="app hidden">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-content">
-                <div class="header-left">
-                    <h1 class="header-title">Solar System Explorer</h1>
-                    <div class="header-subtitle">Professional 3D Space Simulation</div>
-                </div>
-                <div class="header-right">
-                    <div class="performance-stats">
-                        <div class="stat">
-                            <span class="stat-label">FPS:</span>
-                            <span class="stat-value" id="fps-counter">60</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-label">Objects:</span>
-                            <span class="stat-value" id="object-counter">0</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- Information Panel (Left) -->
-        <div id="info-panel" class="info-panel">
-            <div class="panel-header">
-                <h3>Object Information</h3>
-                <button id="close-info" class="close-btn">&times;</button>
-            </div>
-            <div class="panel-content" id="info-content">
-                <div class="info-placeholder">
-                    <div class="info-icon">🌌</div>
-                    <p>Click on any celestial object to view detailed information</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Navigation Panel (Right) -->
-        <div id="nav-panel" class="nav-panel">
-            <div class="panel-header">
-                <h3>Navigation</h3>
-                <button id="toggle-nav" class="toggle-btn">⚡</button>
-            </div>
-            <div class="panel-content">
-                <div class="nav-section">
-                    <label class="form-label">Quick Navigation</label>
-                    <select id="destination-select" class="form-control nav-select">
-                        <option value="">Select destination...</option>
-                        <option value="sun">Sun</option>
-                        <option value="mercury">Mercury</option>
-                        <option value="venus">Venus</option>
-                        <option value="earth">Earth</option>
-                        <option value="mars">Mars</option>
-                        <option value="jupiter">Jupiter</option>
-                        <option value="saturn">Saturn</option>
-                        <option value="uranus">Uranus</option>
-                        <option value="neptune">Neptune</option>
-                        <option value="pluto">Pluto</option>
-                        <option value="ceres">Ceres</option>
-                        <option value="eris">Eris</option>
-                        <option value="makemake">Makemake</option>
-                        <option value="haumea">Haumea</option>
-                        <option value="halleys-comet">Halley's Comet</option>
-                        <option value="hale-bopp">Hale-Bopp</option>
-                        <option value="neowise">NEOWISE</option>
-                        <option value="lovejoy">Lovejoy</option>
-                        <option value="mcnaught">McNaught</option>
-                        <option value="churyumov-gerasimenko">Churyumov-Gerasimenko</option>
-                    </select>
-                    <button id="goto-btn" class="btn btn--primary btn--full-width">Go To</button>
-                </div>
-                
-                <div class="nav-section">
-                    <label class="form-label">Planets</label>
-                    <div class="quick-nav-grid">
-                        <button class="nav-btn" data-target="sun">☉ Sun</button>
-                        <button class="nav-btn" data-target="mercury">☿ Mercury</button>
-                        <button class="nav-btn" data-target="venus">♀ Venus</button>
-                        <button class="nav-btn" data-target="earth">⊕ Earth</button>
-                        <button class="nav-btn" data-target="mars">♂ Mars</button>
-                        <button class="nav-btn" data-target="jupiter">♃ Jupiter</button>
-                        <button class="nav-btn" data-target="saturn">♄ Saturn</button>
-                        <button class="nav-btn" data-target="uranus">♅ Uranus</button>
-                        <button class="nav-btn" data-target="neptune">♆ Neptune</button>
-                    </div>
-                </div>
-
-                <div class="nav-section">
-                    <label class="form-label">Dwarf Planets</label>
-                    <div class="dwarf-planet-nav">
-                        <button class="nav-btn nav-btn--dwarf" data-target="pluto">♇ Pluto</button>
-                        <button class="nav-btn nav-btn--dwarf" data-target="ceres">⚶ Ceres</button>
-                        <button class="nav-btn nav-btn--dwarf" data-target="eris">⯡ Eris</button>
-                        <button class="nav-btn nav-btn--dwarf" data-target="makemake">⯢ Makemake</button>
-                        <button class="nav-btn nav-btn--dwarf" data-target="haumea">⯻ Haumea</button>
-                    </div>
-                </div>
-
-                <div class="nav-section">
-                    <label class="form-label">Comets</label>
-                    <div class="comet-nav">
-                        <button class="nav-btn nav-btn--comet" data-target="halleys-comet">☄ Halley's</button>
-                        <button class="nav-btn nav-btn--comet" data-target="hale-bopp">☄ Hale-Bopp</button>
-                        <button class="nav-btn nav-btn--comet" data-target="neowise">☄ NEOWISE</button>
-                        <button class="nav-btn nav-btn--comet" data-target="lovejoy">☄ Lovejoy</button>
-                        <button class="nav-btn nav-btn--comet" data-target="mcnaught">☄ McNaught</button>
-                        <button class="nav-btn nav-btn--comet" data-target="churyumov-gerasimenko">☄ 67P</button>
-                    </div>
-                </div>
-
-                <div class="nav-section">
-                    <button id="reset-view" class="btn btn--secondary btn--full-width">Reset View</button>
-                    <button id="screenshot-btn" class="btn btn--outline btn--full-width">📸 Screenshot</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Mini-map -->
-        <div id="minimap" class="minimap">
-            <div class="minimap-header">
-                <h4>System Overview</h4>
-            </div>
-            <div class="minimap-content">
-                <div class="minimap-view" id="minimap-view">
-                    <!-- Minimap visualization will be rendered here -->
-                </div>
-            </div>
-        </div>
-
-        <!-- Control Panel (Bottom) -->
-        <div id="control-panel" class="control-panel">
-            <div class="panel-tabs">
-                <button class="tab-btn active" data-tab="animation">Animation</button>
-                <button class="tab-btn" data-tab="graphics">Graphics</button>
-                <button class="tab-btn" data-tab="view">View</button>
-                <button class="tab-btn" data-tab="trails">Trails</button>
-            </div>
-            
-            <div class="tab-content">
-                <!-- Animation Tab -->
-                <div id="animation-tab" class="tab-pane active">
-                    <div class="control-row">
-                        <div class="control-group">
-                            <label class="form-label">Animation</label>
-                            <div class="control-buttons">
-                                <button id="play-pause" class="btn btn--secondary">⏸️ Pause</button>
-                                <button id="reset-time" class="btn btn--secondary">⏮️ Reset</button>
-                            </div>
-                        </div>
-                        <div class="control-group">
-                            <label class="form-label">Speed: <span id="speed-value">1.0x</span></label>
-                            <input type="range" id="speed-slider" class="form-control" min="0.1" max="5" step="0.1" value="1">
-                        </div>
-                        <div class="control-group">
-                            <label class="form-label">Time Scale: <span id="timescale-value">1.0x</span></label>
-                            <input type="range" id="timescale-slider" class="form-control" min="0.1" max="10" step="0.1" value="1">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Graphics Tab -->
-                <div id="graphics-tab" class="tab-pane">
-                    <div class="control-row">
-                        <div class="control-group">
-                            <label class="form-label">Quality</label>
-                            <select id="quality-select" class="form-control">
-                                <option value="low">Low</option>
-                                <option value="medium" selected>Medium</option>
-                                <option value="high">High</option>
-                                <option value="ultra">Ultra</option>
-                            </select>
-                        </div>
-                        <div class="control-group">
-                            <label class="form-label">Particle Count: <span id="particle-count">2000</span></label>
-                            <input type="range" id="particle-slider" class="form-control" min="500" max="5000" step="100" value="2000">
-                        </div>
-                        <div class="control-group">
-                            <div class="checkbox-group">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="bloom-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Bloom Effects
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="antialiasing-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Anti-aliasing
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- View Tab -->
-                <div id="view-tab" class="tab-pane">
-                    <div class="control-row">
-                        <div class="control-group">
-                            <div class="checkbox-group">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="orbit-lines-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Orbit Lines
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="labels-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Object Labels
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="asteroids-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Asteroids
-                                </label>
-                            </div>
-                        </div>
-                        <div class="control-group">
-                            <div class="checkbox-group">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="stars-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Starfield
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="rings-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Planet Rings
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="atmosphere-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Atmospheres
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Trails Tab -->
-                <div id="trails-tab" class="tab-pane">
-                    <div class="control-row">
-                        <div class="control-group">
-                            <div class="checkbox-group">
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="comet-tails-toggle" checked>
-                                    <span class="checkmark"></span>
-                                    Comet Tails
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="orbital-paths-toggle">
-                                    <span class="checkmark"></span>
-                                    Orbital Paths
-                                </label>
-                                <label class="checkbox-label">
-                                    <input type="checkbox" id="asteroid-trails-toggle">
-                                    <span class="checkmark"></span>
-                                    Asteroid Trails
-                                </label>
-                            </div>
-                        </div>
-                        <div class="control-group">
-                            <label class="form-label">Trail Length: <span id="trail-length-value">50</span></label>
-                            <input type="range" id="trail-length-slider" class="form-control" min="10" max="200" step="10" value="50">
-                        </div>
-                        <div class="control-group">
-                            <label class="form-label">Trail Opacity: <span id="trail-opacity-value">0.7</span></label>
-                            <input type="range" id="trail-opacity-slider" class="form-control" min="0.1" max="1" step="0.1" value="0.7">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3D Scene Container -->
-        <div id="scene-container" class="scene-container">
-            <canvas id="three-canvas"></canvas>
-        </div>
-
-        <!-- Mobile Toggle Button -->
-        <button id="mobile-toggle" class="mobile-toggle">☰</button>
-
-        <!-- Earth Satellite Modal -->
-        <div id="earth-modal" class="modal hidden">
-            <div class="modal-content">
-                <span class="close" id="close-earth-modal">&times;</span>
-                <h2>Open Satellite Explorer?</h2>
-                <p>Would you like to open the Satellite Explorer for Earth?</p>
-                <button id="open-satellite-btn" class="btn btn--primary">Open Satellite Explorer</button>
-            </div>
-        </div>
+<main>
+    <div id="scene-container" class="scene-container">
+        <canvas id="three-canvas" aria-label="3D model of the solar system"></canvas>
     </div>
+    <div id="labels" class="labels"></div>
 
-    <script src="app.js"></script>
+    <aside id="index" class="index panel" aria-label="Objects">
+        <h2>Sun and planets</h2>
+        <button class="nav-btn" data-target="sun" style="--dot:#FDB813">Sun</button>
+        <button class="nav-btn" data-target="mercury" style="--dot:#8C7853">Mercury</button>
+        <button class="nav-btn" data-target="venus" style="--dot:#FFC649">Venus</button>
+        <button class="nav-btn" data-target="earth" style="--dot:#6B93D6">Earth</button>
+        <button class="nav-btn" data-target="mars" style="--dot:#C1440E">Mars</button>
+        <button class="nav-btn" data-target="jupiter" style="--dot:#D8CA9D">Jupiter</button>
+        <button class="nav-btn" data-target="saturn" style="--dot:#FAD5A5">Saturn</button>
+        <button class="nav-btn" data-target="uranus" style="--dot:#4FD0E7">Uranus</button>
+        <button class="nav-btn" data-target="neptune" style="--dot:#4B70DD">Neptune</button>
+        <h2>Dwarf planets</h2>
+        <button class="nav-btn" data-target="ceres" style="--dot:#A0A0A0">Ceres</button>
+        <button class="nav-btn" data-target="pluto" style="--dot:#CD853F">Pluto</button>
+        <button class="nav-btn" data-target="haumea" style="--dot:#D2B48C">Haumea</button>
+        <button class="nav-btn" data-target="makemake" style="--dot:#CD853F">Makemake</button>
+        <button class="nav-btn" data-target="eris" style="--dot:#F5F5DC">Eris</button>
+        <h2>Comets</h2>
+        <button class="nav-btn" data-target="halleys-comet" style="--dot:#87CEEB">Halley's Comet</button>
+        <button class="nav-btn" data-target="hale-bopp" style="--dot:#FFA500">Hale-Bopp</button>
+        <button class="nav-btn" data-target="neowise" style="--dot:#87CEEB">NEOWISE</button>
+        <button class="nav-btn" data-target="lovejoy" style="--dot:#98FB98">Lovejoy</button>
+        <button class="nav-btn" data-target="mcnaught" style="--dot:#FFD700">McNaught</button>
+        <button class="nav-btn" data-target="churyumov-gerasimenko" style="--dot:#DDA0DD">67P</button>
+    </aside>
+
+    <aside id="info-panel" class="info-panel panel" aria-live="polite">
+        <div id="info-content"></div>
+    </aside>
+
+    <section class="dock panel" aria-label="Simulation controls">
+        <div class="dock-row">
+            <button id="index-toggle" class="btn index-toggle" aria-expanded="false">Objects</button>
+            <button id="play-pause" class="btn btn--primary btn--icon" aria-label="Pause" title="Play or pause (Space)"></button>
+            <label class="speed">Speed
+                <input type="range" id="speed-slider" min="0.1" max="10" step="0.1" value="1">
+                <output id="speed-value">1.0x</output>
+            </label>
+            <button id="reset-time" class="btn" title="Move every body to a new starting position">Shuffle</button>
+            <button id="reset-view" class="btn">Reset view</button>
+            <button id="screenshot-btn" class="btn btn--icon" aria-label="Save screenshot" title="Save screenshot"><svg class="icon" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        </div>
+        <div class="dock-row layers">
+            <label class="chip"><input type="checkbox" id="orbit-lines-toggle" checked><span>Orbits</span></label>
+            <label class="chip"><input type="checkbox" id="labels-toggle" checked><span>Labels</span></label>
+            <label class="chip"><input type="checkbox" id="asteroids-toggle" checked><span>Asteroids</span></label>
+            <label class="chip"><input type="checkbox" id="rings-toggle" checked><span>Rings</span></label>
+            <label class="chip"><input type="checkbox" id="comet-tails-toggle" checked><span>Comet tails</span></label>
+            <label class="chip"><input type="checkbox" id="stars-toggle" checked><span>Stars</span></label>
+        </div>
+    </section>
+
+    <div class="minimap panel"><canvas id="minimap" width="400" height="400" aria-label="Top-down system map. Click a body to fly to it."></canvas></div>
+</main>
+
+<div id="loading-screen" class="loader">
+    <h2>Building the solar system</h2>
+    <div class="track"><div id="loading-progress"></div></div>
+    <p id="loading-text">Loading textures</p>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>

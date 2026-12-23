@@ -13,7 +13,6 @@ class SolarSystem {
         this.clock = new THREE.Clock();
         this.isPlaying = true;
         this.animationSpeed = 1.0;
-        this.timeScale = 1.0;
         this.currentTime = 0;
         
         // Scene objects
@@ -21,19 +20,20 @@ class SolarSystem {
         this.asteroids = [];
         this.stars = [];
         this.orbitLines = [];
+        this.rings = [];
+        this.tails = [];
+        this.labels = [];
+        this.follow = null;
+        this.flight = null;
         
         // UI state
         this.selectedObject = null;
-        this.isMobile = window.innerWidth <= 768;
         this.showOrbitLines = true;
         this.showLabels = true;
         this.showAsteroids = true;
         this.showStars = true;
         
-        // Performance monitoring
         this.frameCount = 0;
-        this.lastTime = performance.now();
-        this.fps = 60;
         
         // Enhanced solar system data with new objects
         this.solarSystemData = {
@@ -172,75 +172,59 @@ class SolarSystem {
     
     async init() {
         try {
-            await this.showLoadingScreen();
+            const texturesReady = this.trackLoading();
             this.setupScene();
             this.setupCamera();
             this.setupRenderer();
             this.setupControls();
             this.setupLighting();
-            
+
             await this.createCelestialObjects();
             this.createStarfield();
             this.createAsteroidBelt();
-            
+
             this.setupEventListeners();
             this.setupUI();
-            
-            this.hideLoadingScreen();
             this.animate();
-            
+
+            await texturesReady;
+            this.hideLoadingScreen();
         } catch (error) {
-            console.error('Failed to initialize Solar System Explorer:', error);
+            console.error('Failed to initialize Orrery:', error);
+            document.getElementById('loading-text').textContent =
+                'The 3D scene could not start. Check that WebGL is enabled, then reload.';
         }
     }
-    
-    async showLoadingScreen() {
-        const progressBar = document.getElementById('loading-progress');
-        const loadingText = document.getElementById('loading-text');
-        
-        const steps = [
-            'Initializing Universe...',
-            'Creating Solar System...',
-            'Positioning Planets...',
-            'Adding Dwarf Planets...',
-            'Spawning Comets...',
-            'Generating Starfield...',
-            'Creating Asteroid Belt...',
-            'Calculating Orbits...',
-            'Preparing 3D Scene...',
-            'Loading Complete!'
-        ];
-        
-        for (let i = 0; i < steps.length; i++) {
-            await new Promise(resolve => setTimeout(resolve, 200));
-            const progress = ((i + 1) / steps.length) * 100;
-            progressBar.style.width = `${progress}%`;
-            loadingText.textContent = steps[i];
-        }
-        
-        await new Promise(resolve => setTimeout(resolve, 500));
+
+    trackLoading() {
+        const bar = document.getElementById('loading-progress');
+        return new Promise(resolve => {
+            const manager = THREE.DefaultLoadingManager;
+            manager.onProgress = (url, loaded, total) => { bar.style.width = `${(loaded / total) * 100}%`; };
+            manager.onLoad = resolve;
+            setTimeout(resolve, 6000); // never trap the user behind a slow texture
+        });
     }
-    
+
     hideLoadingScreen() {
-        const loadingScreen = document.getElementById('loading-screen');
-        const app = document.getElementById('app');
-        
-        loadingScreen.style.opacity = '0';
-        setTimeout(() => {
-            loadingScreen.style.display = 'none';
-            app.classList.remove('hidden');
-        }, 500);
+        const screen = document.getElementById('loading-screen');
+        screen.style.opacity = '0';
+        setTimeout(() => screen.classList.add('hidden'), 350);
     }
-    
+
     setupScene() {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x000511);
+        this.scene.background = new THREE.Color(0x070a11);
     }
     
     setupCamera() {
-        const aspect = window.innerWidth / window.innerHeight;
+        const aspect = window.innerWidth / (window.innerHeight - 52);
         this.camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 2000);
-        this.camera.position.set(0, 50, 100);
+        this.camera.position.copy(this.homePosition());
+    }
+
+    homePosition() {
+        return window.innerWidth <= 720 ? new THREE.Vector3(0, 70, 120) : new THREE.Vector3(0, 40, 70);
     }
     
     setupRenderer() {
@@ -249,7 +233,7 @@ class SolarSystem {
             antialias: true,
             alpha: true
         });
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.handleResize();
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -274,7 +258,7 @@ class SolarSystem {
         this.scene.add(sunLight);
         
         // Ambient light
-        const ambientLight = new THREE.AmbientLight(0x404040, 0.1);
+        const ambientLight = new THREE.AmbientLight(0x8d9bc4, 0.65);
         this.scene.add(ambientLight);
     }
     
@@ -309,15 +293,26 @@ class SolarSystem {
         const sunTexture = textureLoader.load('img/sun.jpg'); // Ensure sun.jpg is in the img folder
 
         const geometry = new THREE.SphereGeometry(sunData.size, 64, 64);
-        const material = new THREE.MeshStandardMaterial({
-            map: sunTexture,
-            emissive: sunData.color,
-            emissiveIntensity: 1.5 // Make the Sun bright
-        });
+        const material = new THREE.MeshBasicMaterial({ map: sunTexture });
 
         const sun = new THREE.Mesh(geometry, material);
         sun.userData = { ...sunData, objectType: 'star' };
         sun.name = 'sun';
+
+        const glow = document.createElement('canvas');
+        glow.width = glow.height = 128;
+        const ctx = glow.getContext('2d');
+        const gradient = ctx.createRadialGradient(64, 64, 18, 64, 64, 64);
+        gradient.addColorStop(0, 'rgba(255, 190, 80, 0.8)');
+        gradient.addColorStop(1, 'rgba(255, 140, 30, 0)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 128, 128);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(glow), transparent: true,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        halo.scale.setScalar(sunData.size * 5);
+        sun.add(halo);
 
         this.scene.add(sun);
         this.celestialObjects.sun = sun;
@@ -433,7 +428,7 @@ class SolarSystem {
     
     createOrbitLine(radius, color) {
         const points = [];
-        const segments = 64;
+        const segments = 160;
         
         for (let i = 0; i <= segments; i++) {
             const angle = (i / segments) * Math.PI * 2;
@@ -444,7 +439,7 @@ class SolarSystem {
         const material = new THREE.LineBasicMaterial({
             color: color,
             transparent: true,
-            opacity: 0.3
+            opacity: 0.28
         });
         
         const orbitLine = new THREE.Line(geometry, material);
@@ -454,7 +449,7 @@ class SolarSystem {
     
     createEllipticalOrbit(cometData) {
         const points = [];
-        const segments = 64;
+        const segments = 256;
         const a = (cometData.aphelion + cometData.perihelion) / 2;
         const c = (cometData.aphelion - cometData.perihelion) / 2;
         const b = Math.sqrt(a * a - c * c);
@@ -470,7 +465,7 @@ class SolarSystem {
         const material = new THREE.LineBasicMaterial({
             color: cometData.orbitColor,
             transparent: true,
-            opacity: 0.4
+            opacity: 0.2
         });
         
         const orbitLine = new THREE.Line(geometry, material);
@@ -491,13 +486,14 @@ class SolarSystem {
         tail.position.set(-cometData.tailLength * 0.05, 0, 0);
         tail.rotation.z = Math.PI / 2;
         comet.add(tail);
+        this.tails.push(tail);
     }
     
     addPlanetRings(planet, planetData) {
         const textureLoader = new THREE.TextureLoader();
 
         // Load the ring texture
-        const ringTexturePath = `img/${planetData.name.toLowerCase()}_ring.png`; // Ensure ring textures are named like saturn_ring.png
+        const ringTexturePath = `img/${planetData.name.toLowerCase()}%20ring.png`;
         const ringTexture = textureLoader.load(ringTexturePath);
 
         const ringGeometry = new THREE.RingGeometry(planetData.size * 1.2, planetData.size * 2, 64);
@@ -510,6 +506,7 @@ class SolarSystem {
         const rings = new THREE.Mesh(ringGeometry, ringMaterial);
         rings.rotation.x = Math.PI / 2; // Rotate the ring to lie flat
         planet.add(rings);
+        this.rings.push(rings);
     }
     
     addDwarfPlanetRings(dwarfPlanet, dwarfPlanetData) {
@@ -524,10 +521,11 @@ class SolarSystem {
         const rings = new THREE.Mesh(ringGeometry, ringMaterial);
         rings.rotation.x = Math.PI / 2;
         dwarfPlanet.add(rings);
+        this.rings.push(rings);
     }
     
     createStarfield() {
-        const starCount = 25000;
+        const starCount = 9000;
         const starGeometry = new THREE.BufferGeometry();
         const starPositions = new Float32Array(starCount * 3);
         
@@ -540,9 +538,11 @@ class SolarSystem {
         starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
         
         const starMaterial = new THREE.PointsMaterial({
-            color: 0xffffff,
+            color: 0x9fadd0,
             size: 1,
-            sizeAttenuation: false
+            sizeAttenuation: false,
+            transparent: true,
+            opacity: 0.6
         });
         
         const stars = new THREE.Points(starGeometry, starMaterial);
@@ -580,8 +580,6 @@ class SolarSystem {
                 rotationSpeed: Math.random() * 0.05
             };
             
-            asteroid.castShadow = true;
-            asteroid.receiveShadow = true;
             
             this.scene.add(asteroid);
             this.asteroids.push(asteroid);
@@ -589,417 +587,338 @@ class SolarSystem {
     }
     
     setupEventListeners() {
-        // Window resize
         window.addEventListener('resize', () => this.handleResize());
-        
-        // Mouse/touch events for object selection
-        this.renderer.domElement.addEventListener('click', (event) => this.handleClick(event));
-        this.renderer.domElement.addEventListener('touchstart', (event) => this.handleTouch(event));
+
+        // A click selects; a drag only rotates the view.
+        const canvas = this.renderer.domElement;
+        let down = null;
+        canvas.addEventListener('pointerdown', (e) => {
+            down = { x: e.clientX, y: e.clientY };
+            this.flight = null;
+        });
+        canvas.addEventListener('pointerup', (e) => {
+            if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) {
+                this.updateMousePosition(e);
+                this.checkIntersections();
+            }
+            down = null;
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') this.clearSelection();
+            if (e.code === 'Space' && !e.target.closest('button, input, a')) {
+                e.preventDefault();
+                this.toggleAnimation();
+            }
+        });
     }
-    
+
     setupUI() {
-        // Tab switching
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                this.switchTab(e.target.dataset.tab);
-            });
+        const on = (id, type, handler) => document.getElementById(id).addEventListener(type, handler);
+
+        on('play-pause', 'click', () => this.toggleAnimation());
+        on('reset-time', 'click', () => this.resetTime());
+        on('reset-view', 'click', () => this.resetView());
+        on('screenshot-btn', 'click', () => this.takeScreenshot());
+        on('speed-slider', 'input', (e) => {
+            this.animationSpeed = parseFloat(e.target.value);
+            document.getElementById('speed-value').textContent = `${this.animationSpeed.toFixed(1)}x`;
         });
-        
-        // Animation controls
-        const playPauseBtn = document.getElementById('play-pause');
-        if (playPauseBtn) {
-            playPauseBtn.addEventListener('click', () => this.toggleAnimation());
-        }
-        
-        const resetTimeBtn = document.getElementById('reset-time');
-        if (resetTimeBtn) {
-            resetTimeBtn.addEventListener('click', () => this.resetTime());
-        }
-        
-        // Speed and time scale controls
-        const speedSlider = document.getElementById('speed-slider');
-        if (speedSlider) {
-            speedSlider.addEventListener('input', (e) => {
-                this.animationSpeed = parseFloat(e.target.value);
-                const speedValue = document.getElementById('speed-value');
-                if (speedValue) {
-                    speedValue.textContent = `${this.animationSpeed.toFixed(1)}x`;
-                }
-            });
-        }
-        
-        const timescaleSlider = document.getElementById('timescale-slider');
-        if (timescaleSlider) {
-            timescaleSlider.addEventListener('input', (e) => {
-                this.timeScale = parseFloat(e.target.value);
-                const timescaleValue = document.getElementById('timescale-value');
-                if (timescaleValue) {
-                    timescaleValue.textContent = `${this.timeScale.toFixed(1)}x`;
-                }
-            });
-        }
-        
-        // Navigation controls
-        const gotoBtn = document.getElementById('goto-btn');
-        if (gotoBtn) {
-            gotoBtn.addEventListener('click', () => this.navigateToSelected());
-        }
-        
-        const resetViewBtn = document.getElementById('reset-view');
-        if (resetViewBtn) {
-            resetViewBtn.addEventListener('click', () => this.resetView());
-        }
-        
-        const screenshotBtn = document.getElementById('screenshot-btn');
-        if (screenshotBtn) {
-            screenshotBtn.addEventListener('click', () => this.takeScreenshot());
-        }
-        
-        // Quick navigation buttons
+
+        on('orbit-lines-toggle', 'change', (e) => this.toggleOrbitLines(e.target.checked));
+        on('asteroids-toggle', 'change', (e) => this.toggleAsteroids(e.target.checked));
+        on('stars-toggle', 'change', (e) => this.toggleStars(e.target.checked));
+        on('labels-toggle', 'change', (e) => { this.showLabels = e.target.checked; });
+        on('rings-toggle', 'change', (e) => this.rings.forEach(r => { r.visible = e.target.checked; }));
+        on('comet-tails-toggle', 'change', (e) => this.tails.forEach(t => { t.visible = e.target.checked; }));
+
+        const index = document.getElementById('index');
+        const indexToggle = document.getElementById('index-toggle');
+        const setIndex = (open) => {
+            index.classList.toggle('open', open);
+            indexToggle.setAttribute('aria-expanded', open);
+        };
+        indexToggle.addEventListener('click', () => setIndex(!index.classList.contains('open')));
+
         document.querySelectorAll('.nav-btn[data-target]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const target = e.target.dataset.target;
-                if (target) this.navigateToObject(target);
+            btn.addEventListener('click', () => {
+                this.navigateToObject(btn.dataset.target);
+                setIndex(false);
             });
         });
-        
-        // Toggle controls
-        const toggles = [
-            { id: 'orbit-lines-toggle', handler: (checked) => this.toggleOrbitLines(checked) },
-            { id: 'asteroids-toggle', handler: (checked) => this.toggleAsteroids(checked) },
-            { id: 'stars-toggle', handler: (checked) => this.toggleStars(checked) }
-        ];
-        
-        toggles.forEach(({ id, handler }) => {
-            const element = document.getElementById(id);
-            if (element) {
-                element.addEventListener('change', (e) => handler(e.target.checked));
-            }
-        });
-        
-        // Close info panel
-        const closeInfoBtn = document.getElementById('close-info');
-        if (closeInfoBtn) {
-            closeInfoBtn.addEventListener('click', () => {
-                document.getElementById('info-panel').classList.remove('active');
-                this.selectedObject = null;
+
+        on('minimap', 'click', (e) => this.handleMapClick(e));
+
+        this.createLabels();
+        this.updatePlayButton();
+    }
+
+    createLabels() {
+        const host = document.getElementById('labels');
+        const rank = { star: 0, planet: 1, 'dwarf-planet': 2, moon: 3, comet: 4 };
+        this.labels = Object.entries(this.celestialObjects)
+            .sort(([, a], [, b]) => rank[a.userData.objectType] - rank[b.userData.objectType])
+            .map(([key, obj]) => {
+                const el = document.createElement('button');
+                el.className = 'label';
+                el.tabIndex = -1; // the object list is the keyboard route
+                el.textContent = obj.userData.name;
+                el.addEventListener('click', () => this.navigateToObject(key));
+                host.appendChild(el);
+                return { el, obj, width: el.offsetWidth };
             });
-        }
-        
-        // Mobile toggle
-        if (this.isMobile) {
-            const mobileToggle = document.getElementById('mobile-toggle');
-            if (mobileToggle) {
-                mobileToggle.addEventListener('click', () => {
-                    document.getElementById('control-panel').classList.toggle('active');
-                });
+    }
+
+    updateLabels() {
+        const host = document.getElementById('labels');
+        const width = host.clientWidth;
+        const height = host.clientHeight;
+        const placed = [];
+        const point = new THREE.Vector3();
+        const ordered = [...this.labels].sort((a, b) => (b.obj === this.selectedObject) - (a.obj === this.selectedObject));
+
+        ordered.forEach(({ el, obj, width: w }) => {
+            point.copy(obj.position).project(this.camera);
+            const x = (point.x + 1) / 2 * width;
+            const y = (1 - point.y) / 2 * height;
+            const box = { x: x - w / 2, y: y + 8, w, h: 18 };
+            const free = this.showLabels && point.z < 1 && x > 0 && x < width && y > 0 && y < height &&
+                !placed.some(p => box.x < p.x + p.w && box.x + box.w > p.x && box.y < p.y + p.h && box.y + box.h > p.y);
+            el.style.display = free ? '' : 'none';
+            if (!free) return;
+            placed.push(box);
+            el.style.transform = `translate(${Math.round(box.x)}px, ${Math.round(box.y)}px)`;
+            el.classList.toggle('selected', obj === this.selectedObject);
+        });
+    }
+
+    // Top-down map. Square-root radius keeps the inner planets legible.
+    mapPoint(position, size) {
+        const radius = Math.hypot(position.x, position.z);
+        const scaled = Math.min(Math.sqrt(radius / 100), 1) * (size / 2 - 16);
+        const angle = Math.atan2(position.z, position.x);
+        return { x: size / 2 + Math.cos(angle) * scaled, y: size / 2 + Math.sin(angle) * scaled, r: scaled };
+    }
+
+    drawMap() {
+        const canvas = document.getElementById('minimap');
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        ctx.clearRect(0, 0, size, size);
+
+        Object.values(this.celestialObjects).forEach(obj => {
+            const { objectType, color } = obj.userData;
+            if (objectType === 'comet' || objectType === 'moon') return;
+            const p = this.mapPoint(obj.position, size);
+            if (objectType !== 'star') {
+                ctx.strokeStyle = 'rgba(176, 193, 232, 0.16)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, p.r, 0, Math.PI * 2);
+                ctx.stroke();
             }
-        }
-        
-        // Update object counter
-        this.updateObjectCounter();
+            const selected = obj === this.selectedObject;
+            ctx.fillStyle = selected ? '#fff' : color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, selected ? 9 : objectType === 'dwarf-planet' ? 3.5 : 5.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
     }
-    
-    switchTab(tabName) {
-        if (!tabName) return;
-        
-        // Remove active class from all tabs and panes
-        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
-        
-        // Add active class to clicked tab and corresponding pane
-        const tabBtn = document.querySelector(`[data-tab="${tabName}"]`);
-        const tabPane = document.getElementById(`${tabName}-tab`);
-        
-        if (tabBtn) tabBtn.classList.add('active');
-        if (tabPane) tabPane.classList.add('active');
+
+    handleMapClick(event) {
+        const canvas = event.currentTarget;
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) * canvas.width / rect.width;
+        const y = (event.clientY - rect.top) * canvas.height / rect.height;
+        let best = null;
+        Object.entries(this.celestialObjects).forEach(([key, obj]) => {
+            if (obj.userData.objectType === 'comet' || obj.userData.objectType === 'moon') return;
+            const p = this.mapPoint(obj.position, canvas.width);
+            const d = Math.hypot(p.x - x, p.y - y);
+            if (d < 24 && (!best || d < best.d)) best = { key, d };
+        });
+        if (best) this.navigateToObject(best.key);
     }
-    
+
     toggleAnimation() {
         this.isPlaying = !this.isPlaying;
-        const btn = document.getElementById('play-pause');
-        if (btn) {
-            btn.textContent = this.isPlaying ? '⏸️ Pause' : '▶️ Play';
-        }
+        this.clock.getDelta(); // drop the time spent paused
+        this.updatePlayButton();
     }
-    
+
+    updatePlayButton() {
+        const btn = document.getElementById('play-pause');
+        const path = this.isPlaying ? '<path d="M9 6v12M15 6v12"/>' : '<path d="M8 5l11 7-11 7z"/>';
+        btn.innerHTML = `<svg class="icon" viewBox="0 0 24 24">${path}</svg>`;
+        btn.setAttribute('aria-label', this.isPlaying ? 'Pause' : 'Play');
+    }
+
     resetTime() {
         this.currentTime = 0;
-        // Reset all celestial object positions
         Object.values(this.celestialObjects).forEach(obj => {
             if (obj.userData.angle !== undefined) {
                 obj.userData.angle = Math.random() * Math.PI * 2;
             }
         });
+        this.updateCelestialObjects(0);
     }
-    
-    navigateToSelected() {
-        const select = document.getElementById('destination-select');
-        if (select && select.value) {
-            this.navigateToObject(select.value);
-            select.value = '';
-        }
-    }
-    
-    navigateToObject(objectName) {
-        // Handle different object name formats and create proper mapping
-        let targetName = objectName.toLowerCase();
-        
-        // Map special cases for navigation
-        const nameMap = {
-            'halleys-comet': 'halley-s-comet',
-            'hale-bopp': 'hale-bopp',
-            'churyumov-gerasimenko': 'churyumov-gerasimenko',
-            'neowise': 'neowise',
-            'lovejoy': 'lovejoy',
-            'mcnaught': 'mcnaught'
+
+    navigateToObject(id) {
+        const key = id === 'halleys-comet' ? 'halley-s-comet' : id;
+        const obj = this.celestialObjects[key];
+        if (!obj) return;
+
+        const distance = obj.userData.cameraDistance || 10;
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.follow = null;
+        this.flight = {
+            obj,
+            start: performance.now(),
+            duration: still ? 1 : 1600,
+            from: this.camera.position.clone(),
+            fromTarget: this.controls.target.clone(),
+            offset: new THREE.Vector3(distance, distance * 0.5, distance)
         };
-        
-        if (nameMap[targetName]) {
-            targetName = nameMap[targetName];
-        }
-        
-        console.log('Looking for object:', targetName, 'Available objects:', Object.keys(this.celestialObjects));
-        
-        const obj = this.celestialObjects[targetName];
-        if (obj) {
-            const distance = obj.userData.cameraDistance || 10;
-            const targetPosition = obj.position.clone();
-            targetPosition.add(new THREE.Vector3(distance, distance * 0.5, distance));
-            
-            // Smooth camera transition
-            this.animateCameraTo(targetPosition, obj.position);
-            this.selectObject(obj);
-        } else {
-            console.warn('Object not found:', targetName);
-        }
+        this.selectObject(obj);
     }
-    
-    animateCameraTo(position, lookAt) {
-        const startPos = this.camera.position.clone();
-        const startLookAt = this.controls.target.clone();
-        const duration = 2000;
-        const startTime = Date.now();
-        
-        const animate = () => {
-            const elapsed = Date.now() - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const easeProgress = 1 - Math.pow(1 - progress, 3);
-            
-            this.camera.position.lerpVectors(startPos, position, easeProgress);
-            this.controls.target.lerpVectors(startLookAt, lookAt, easeProgress);
-            this.controls.update();
-            
-            if (progress < 1) {
-                requestAnimationFrame(animate);
+
+    // Fly to a moving body, then keep it centred while it orbits.
+    updateCamera() {
+        if (this.flight) {
+            const { obj, start, duration, from, fromTarget, offset } = this.flight;
+            const t = Math.min((performance.now() - start) / duration, 1);
+            const ease = 1 - Math.pow(1 - t, 3);
+            this.camera.position.lerpVectors(from, obj.position.clone().add(offset), ease);
+            this.controls.target.lerpVectors(fromTarget, obj.position, ease);
+            if (t === 1) {
+                this.flight = null;
+                this.follow = { obj, last: obj.position.clone() };
             }
-        };
-        
-        animate();
+        } else if (this.follow) {
+            const delta = this.follow.obj.position.clone().sub(this.follow.last);
+            this.camera.position.add(delta);
+            this.controls.target.add(delta);
+            this.follow.last.copy(this.follow.obj.position);
+        }
+        this.controls.update();
     }
-    
+
+    clearSelection() {
+        this.selectedObject = null;
+        this.follow = null;
+        this.flight = null;
+        document.getElementById('info-panel').classList.remove('active');
+        document.querySelectorAll('.nav-btn').forEach(b => b.removeAttribute('aria-current'));
+    }
+
     resetView() {
-        this.camera.position.set(0, 50, 100);
+        this.clearSelection();
+        this.camera.position.copy(this.homePosition());
         this.controls.target.set(0, 0, 0);
         this.controls.update();
-        this.selectedObject = null;
-        const infoPanel = document.getElementById('info-panel');
-        if (infoPanel) {
-            infoPanel.classList.remove('active');
-        }
     }
-    
+
     takeScreenshot() {
+        this.renderer.render(this.scene, this.camera); // buffer is cleared between frames
         const link = document.createElement('a');
-        link.download = 'solar-system-screenshot.png';
+        link.download = 'orrery.png';
         link.href = this.renderer.domElement.toDataURL();
         link.click();
     }
-    
+
     toggleOrbitLines(show) {
         this.showOrbitLines = show;
-        this.orbitLines.forEach(line => {
-            line.visible = show;
-        });
+        this.orbitLines.forEach(line => { line.visible = show; });
     }
-    
+
     toggleAsteroids(show) {
         this.showAsteroids = show;
-        this.asteroids.forEach(asteroid => {
-            asteroid.visible = show;
-        });
+        this.asteroids.forEach(asteroid => { asteroid.visible = show; });
     }
-    
+
     toggleStars(show) {
         this.showStars = show;
-        this.stars.forEach(star => {
-            star.visible = show;
-        });
+        this.stars.forEach(star => { star.visible = show; });
     }
-    
+
     handleResize() {
-        this.camera.aspect = window.innerWidth / window.innerHeight;
+        const { clientWidth: w, clientHeight: h } = this.renderer.domElement.parentElement;
+        this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setSize(w, h, false);
     }
-    
-    handleClick(event) {
-        event.preventDefault();
-        this.updateMousePosition(event);
-        this.checkIntersections();
-    }
-    
-    handleTouch(event) {
-        if (event.touches.length === 1) {
-            event.preventDefault();
-            const touch = event.touches[0];
-            this.updateMousePosition(touch);
-            this.checkIntersections();
-        }
-    }
-    
+
     updateMousePosition(event) {
         const rect = this.renderer.domElement.getBoundingClientRect();
         this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     }
-    
+
     checkIntersections() {
         this.raycaster.setFromCamera(this.mouse, this.camera);
-        
-        // Get all main celestial objects (not child objects like rings)
-        const intersectableObjects = [];
-        Object.values(this.celestialObjects).forEach(obj => {
-            intersectableObjects.push(obj);
-        });
-        
-        const intersects = this.raycaster.intersectObjects(intersectableObjects, false);
-        
-        if (intersects.length > 0) {
-            const targetObject = intersects[0].object;
-            if (targetObject.userData && targetObject.userData.name) {
-                this.selectObject(targetObject);
-            }
+        const hits = this.raycaster.intersectObjects(Object.values(this.celestialObjects), false);
+        if (hits.length > 0 && hits[0].object.userData.name) {
+            this.selectObject(hits[0].object);
         }
     }
-    
+
     selectObject(object) {
         this.selectedObject = object;
+        if (this.follow && this.follow.obj !== object) this.follow = null;
         this.showObjectInfo(object.userData);
+        const key = object.name === 'halley-s-comet' ? 'halleys-comet' : object.name;
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            if (b.dataset.target === key) b.setAttribute('aria-current', 'true');
+            else b.removeAttribute('aria-current');
+        });
     }
-    
+
     showObjectInfo(data) {
-        const infoPanel = document.getElementById('info-panel');
-        const infoContent = document.getElementById('info-content');
-        
-        if (!infoPanel || !infoContent || !data) return;
-        
-        const infoHTML = `
-            <div class="object-info">
-                <div class="info-header">
-                    <h4>${data.name}</h4>
-                    <div class="object-type">${data.type}</div>
-                </div>
-                <div class="info-details">
-                    ${data.mass ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Mass</div>
-                            <div class="info-item-value">${data.mass}</div>
-                        </div>
-                    ` : ''}
-                    ${data.temperature ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Temperature</div>
-                            <div class="info-item-value">${data.temperature}</div>
-                        </div>
-                    ` : ''}
-                    ${data.orbitalPeriod ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Orbital Period</div>
-                            <div class="info-item-value">${data.orbitalPeriod} ${data.orbitalPeriod === 1 ? 'year' : 'years'}</div>
-                        </div>
-                    ` : ''}
-                    ${data.rotationPeriod ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Rotation Period</div>
-                            <div class="info-item-value">${data.rotationPeriod} ${data.rotationPeriod === 1 ? 'day' : 'days'}</div>
-                        </div>
-                    ` : ''}
-                    ${data.designation ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Designation</div>
-                            <div class="info-item-value">${data.designation}</div>
-                        </div>
-                    ` : ''}
-                    ${data.lastPerihelion ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Last Perihelion</div>
-                            <div class="info-item-value">${data.lastPerihelion}</div>
-                        </div>
-                    ` : ''}
-                    ${data.classification ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Classification</div>
-                            <div class="info-item-value">${data.classification}</div>
-                        </div>
-                    ` : ''}
-                    ${data.discoveryYear ? `
-                        <div class="info-item">
-                            <div class="info-item-label">Discovered</div>
-                            <div class="info-item-value">${data.discoveryYear}</div>
-                        </div>
-                    ` : ''}
-                </div>
-                <div class="info-description">${data.info}</div>
-            </div>
+        const plural = (n, unit) => `${n.toLocaleString()} ${n === 1 ? unit : unit + 's'}`;
+        const rows = [
+            ['Mass', data.mass],
+            ['Temperature', data.temperature],
+            ['Orbital period', data.orbitalPeriod && plural(data.orbitalPeriod, 'year')],
+            ['Rotation period', data.rotationPeriod && plural(data.rotationPeriod, 'day')],
+            ['Designation', data.designation],
+            ['Last perihelion', data.lastPerihelion],
+            ['Classification', data.classification],
+            ['Discovered', data.discoveryYear]
+        ].filter(([, value]) => value)
+         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+         .join('');
+
+        document.getElementById('info-content').innerHTML = `
+            <header>
+                <div><h3>${data.name}</h3><p class="object-type">${data.type}</p></div>
+                <button id="close-info" class="btn btn--sm btn--icon" aria-label="Close details">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </header>
+            <dl>${rows}</dl>
+            <p class="info-description">${data.info}</p>
+            ${data.name === 'Earth' ? '<a class="btn btn--primary" href="satellite/index.html">See satellites around Earth</a>' : ''}
         `;
-        
-        infoContent.innerHTML = infoHTML;
-        infoPanel.classList.add('active');
+        document.getElementById('close-info').addEventListener('click', () => this.clearSelection());
+        document.getElementById('info-panel').classList.add('active');
     }
-    
-    updateObjectCounter() {
-        const totalObjects = Object.keys(this.celestialObjects).length + this.asteroids.length + this.stars.length;
-        const counter = document.getElementById('object-counter');
-        if (counter) {
-            counter.textContent = totalObjects.toLocaleString();
-        }
-    }
-    
-    updatePerformanceStats() {
-        this.frameCount++;
-        const currentTime = performance.now();
-        
-        if (currentTime >= this.lastTime + 1000) {
-            this.fps = Math.round((this.frameCount * 1000) / (currentTime - this.lastTime));
-            const fpsCounter = document.getElementById('fps-counter');
-            if (fpsCounter) {
-                fpsCounter.textContent = this.fps;
-            }
-            
-            this.frameCount = 0;
-            this.lastTime = currentTime;
-        }
-    }
-    
+
     animate() {
         this.animationId = requestAnimationFrame(() => this.animate());
-        
+
         if (this.isPlaying) {
             const delta = this.clock.getDelta();
-            this.currentTime += delta * this.animationSpeed * this.timeScale;
-            
+            this.currentTime += delta * this.animationSpeed;
             this.updateCelestialObjects(this.currentTime);
             this.updateAsteroids(delta);
         }
-        
-        this.controls.update();
+
+        this.updateCamera();
         this.renderer.render(this.scene, this.camera);
-        this.updatePerformanceStats();
+        this.updateLabels();
+        if (this.frameCount++ % 6 === 0) this.drawMap();
     }
-    
+
     updateCelestialObjects(time) {
         // Update planets
         this.solarSystemData.planets.forEach(planetData => {
