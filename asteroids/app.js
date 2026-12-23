@@ -357,7 +357,8 @@ class ProportionalAsteroidVisualization {
         // Earth with true proportional radius
         const earthGeometry = new THREE.SphereGeometry(this.earthRadius, 128, 64);
         
-        const earthTexture = this.generateEarthTexture();
+        const earthTexture = new THREE.TextureLoader().load('../img/earth.jpg');
+        earthTexture.colorSpace = THREE.SRGBColorSpace;
         const earthMaterial = new THREE.MeshPhysicalMaterial({
             map: earthTexture,
             roughness: 0.8,
@@ -377,75 +378,6 @@ class ProportionalAsteroidVisualization {
 
         console.log(`Earth created with proportional radius: ${this.earthRadius} units (representing ${this.earthRadius * 1000} km)`);
         return new Promise(resolve => setTimeout(resolve, 200));
-    }
-
-    generateEarthTexture() {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = 2048;
-        canvas.height = 1024;
-
-        // Ocean base
-        const oceanGradient = ctx.createRadialGradient(1024, 512, 200, 1024, 512, 800);
-        oceanGradient.addColorStop(0, '#1e40af');
-        oceanGradient.addColorStop(1, '#0c1445');
-        ctx.fillStyle = oceanGradient;
-        ctx.fillRect(0, 0, 2048, 1024);
-
-        // Continents
-        this.drawContinents(ctx);
-        this.addClouds(ctx);
-
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.RepeatWrapping;
-        return texture;
-    }
-
-    drawContinents(ctx) {
-        ctx.fillStyle = '#2d5a27';
-        this.drawLandmass(ctx, 200, 150, 300, 200); // North America
-        this.drawLandmass(ctx, 320, 450, 160, 280); // South America
-        this.drawLandmass(ctx, 900, 140, 160, 140); // Europe
-        this.drawLandmass(ctx, 860, 250, 240, 300); // Africa
-        this.drawLandmass(ctx, 1100, 100, 400, 250); // Asia
-        this.drawLandmass(ctx, 1500, 520, 160, 120); // Australia
-    }
-
-    drawLandmass(ctx, x, y, width, height) {
-        ctx.beginPath();
-        const points = 16;
-        for (let i = 0; i <= points; i++) {
-            const angle = (i / points) * Math.PI * 2;
-            const radiusVar = 0.7 + Math.random() * 0.6;
-            const px = x + width/2 + Math.cos(angle) * (width/2) * radiusVar;
-            const py = y + height/2 + Math.sin(angle) * (height/2) * radiusVar;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    addClouds(ctx) {
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.4;
-        for (let i = 0; i < 100; i++) {
-            const x = Math.random() * 2048;
-            const y = Math.random() * 1024;
-            const size = Math.random() * 80 + 40;
-            
-            const cloudGradient = ctx.createRadialGradient(x, y, 0, x, y, size);
-            cloudGradient.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
-            cloudGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            
-            ctx.fillStyle = cloudGradient;
-            ctx.beginPath();
-            ctx.arc(x, y, size, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
     }
 
     createProportionalAtmosphere() {
@@ -774,6 +706,7 @@ class ProportionalAsteroidVisualization {
             <span style="font-size: 9px;">Current: ${currentSize} units</span>
         `;
         labelDiv.style.display = this.showLabels ? 'block' : 'none';
+        labelDiv.addEventListener('click', () => this.showProportionalAsteroidInfo(asteroidInfo));
         document.querySelector('.main-content').appendChild(labelDiv);
         
         this.labels.push({

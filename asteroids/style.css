@@ -51,7 +51,7 @@ label.form-label:has(input[type="checkbox"]) { display: flex; align-items: cente
 .info-section p { line-height: 1.6; color: #c6cde0; }
 
 .asteroid-label {
-  position: absolute; z-index: 10; pointer-events: none; white-space: nowrap; transform-origin: bottom center;
+  position: absolute; z-index: 10; cursor: pointer; white-space: nowrap; transform-origin: bottom center;
   padding: 4px 8px; background: rgba(13, 17, 27, 0.82); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   font-size: 11px; line-height: 1.35; text-align: center;
 }
