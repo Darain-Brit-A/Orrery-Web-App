@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 </head>
 <body>
     
@@ -23,165 +23,51 @@
     </div>
 </nav>
 
-    <div id="app">
-        <!-- 3D Canvas Container -->
-        <div id="canvas-container">
-            <canvas id="three-canvas"></canvas>
-            <div id="label-renderer"></div>
+<main>
+    <canvas id="three-canvas" aria-label="Earth and the satellites around it"></canvas>
+    <div id="labels"></div>
+
+    <details id="control-panel" class="card" open>
+        <summary class="card__header"><h3>Satellites</h3><span class="summary-hint"></span></summary>
+        <div class="card__body">
+            <form id="search" class="search" role="search">
+                <input type="search" id="query" placeholder="Name, e.g. NOAA 19" aria-label="Find a satellite by name">
+                <button class="btn">Find</button>
+            </form>
+            <p id="search-result" class="note" aria-live="polite"></p>
+            <div class="control-section">
+                <label class="filter-item"><input type="checkbox" data-group="iss" checked><span class="orbit" style="--c:#ffffff">ISS<small id="count-iss">loading</small></span></label>
+                <label class="filter-item"><input type="checkbox" data-group="hubble" checked><span class="orbit" style="--c:#d69bff">Hubble<small id="count-hubble">loading</small></span></label>
+                <label class="filter-item"><input type="checkbox" data-group="starlink" checked><span class="orbit" style="--c:#5fd4ff">Starlink<small id="count-starlink">loading</small></span></label>
+                <label class="filter-item"><input type="checkbox" data-group="gps" checked><span class="orbit" style="--c:#f2b64c">GPS<small id="count-gps">loading</small></span></label>
+                <label class="filter-item"><input type="checkbox" data-group="weather" checked><span class="orbit" style="--c:#6fd6a4">Weather<small id="count-weather">loading</small></span></label>
+                <label class="filter-item"><input type="checkbox" data-group="geo" checked><span class="orbit" style="--c:#ff7d72">Geostationary<small id="count-geo">loading</small></span></label>
+            </div>
+            <p id="data-status" class="note" aria-live="polite">Fetching orbits from CelesTrak</p>
         </div>
+    </details>
 
-        <!-- Control Panel -->
-        <div id="control-panel" class="card">
-            <div class="card__header">
-                <h3>Satellites</h3>
-                <button id="toggle-panel" class="btn btn--sm" aria-label="Collapse or expand panel">−</button>
-            </div>
-            <div class="card__body" id="panel-content">
-                <!-- Time Controls -->
-                <div class="control-section">
-                    <h4>Time Control</h4>
-                    <div class="time-controls">
-                        <button id="time-slower" class="btn btn--sm btn--secondary">0.5x</button>
-                        <button id="time-normal" class="btn btn--sm btn--primary">1x</button>
-                        <button id="time-faster" class="btn btn--sm btn--secondary">2x</button>
-                        <button id="time-pause" class="btn btn--sm">Pause</button>
-                    </div>
-                </div>
+    <aside id="info-panel" class="card hidden" aria-live="polite">
+        <div class="card__header"><h3 id="info-title"></h3><button id="close-info" class="btn btn--sm" aria-label="Close details">×</button></div>
+        <dl class="card__body" id="info-content"></dl>
+    </aside>
 
-                <!-- Satellite Filters -->
-                <div class="control-section">
-                    <h4>Satellite Types</h4>
-                    <div class="satellite-filters">
-                        <label class="filter-item">
-                            <input type="checkbox" id="filter-iss" checked>
-                            <span class="orbit" style="--c:#00ff00">ISS<small>low orbit</small></span>
-                        </label>
-                        <label class="filter-item">
-                            <input type="checkbox" id="filter-starlink" checked>
-                            <span class="orbit" style="--c:#00ff00">Starlink<small>low orbit</small></span>
-                        </label>
-                        <label class="filter-item">
-                            <input type="checkbox" id="filter-gps" checked>
-                            <span class="orbit" style="--c:#ffaa00">GPS<small>medium orbit</small></span>
-                        </label>
-                        <label class="filter-item">
-                            <input type="checkbox" id="filter-hubble" checked>
-                            <span class="orbit" style="--c:#00ff00">Hubble<small>low orbit</small></span>
-                        </label>
-                        <label class="filter-item">
-                            <input type="checkbox" id="filter-geo" checked>
-                            <span class="orbit" style="--c:#ff0000">Geostationary<small>high orbit</small></span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Display Options -->
-                <div class="control-section">
-                    <h4>Display Options</h4>
-                    <label class="filter-item">
-                        <input type="checkbox" id="show-labels" checked>
-                        <span>Show Labels</span>
-                    </label>
-                    <label class="filter-item">
-                        <input type="checkbox" id="show-orbits" checked>
-                        <span>Show Orbital Paths</span>
-                    </label>
-                    <label class="filter-item">
-                        <input type="checkbox" id="show-trails">
-                        <span>Show Trails</span>
-                    </label>
-                </div>
-
-                <!-- Real-time Status -->
-                <div class="control-section">
-                    <h4>Data feed</h4>
-                    <div class="status-indicator">
-                        <div class="status" id="api-status">Connecting...</div>
-                        <div class="last-update">Last Update: <span id="last-update-time">Never</span></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Information Panel -->
-        <div id="info-panel" class="card hidden">
-            <div class="card__header">
-                <h3 id="info-title">Satellite Information</h3>
-                <button id="close-info" class="btn btn--sm btn--outline">×</button>
-            </div>
-            <div class="card__body">
-                <div id="info-content">
-                    <div class="info-item">
-                        <label>Name:</label>
-                        <span id="info-name">-</span>
-                    </div>
-                    <div class="info-item">
-                        <label>Type:</label>
-                        <span id="info-type">-</span>
-                    </div>
-                    <div class="info-item">
-                        <label>Altitude:</label>
-                        <span id="info-altitude">-</span>
-                    </div>
-                    <div class="info-item">
-                        <label>Orbital Period:</label>
-                        <span id="info-period">-</span>
-                    </div>
-                    <div class="info-item">
-                        <label>Velocity:</label>
-                        <span id="info-velocity">-</span>
-                    </div>
-                    <div class="info-item">
-                        <label>From Earth's centre:</label>
-                        <span id="info-distance">-</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Help Panel -->
-        <div id="help-panel" class="card hidden">
-            <div class="card__header">
-                <h3>How to Use</h3>
-                <button id="close-help" class="btn btn--sm btn--outline">×</button>
-            </div>
-            <div class="card__body">
-                <ul>
-                    <li><strong>Mouse:</strong> Left click + drag to rotate view</li>
-                    <li><strong>Scroll:</strong> Zoom in/out</li>
-                    <li><strong>Right click:</strong> Pan the view</li>
-                    <li><strong>Click satellite:</strong> View detailed information</li>
-                    <li><strong>Time controls:</strong> Speed up or slow down the simulation</li>
-                    <li><strong>Filters:</strong> Toggle different satellite types</li>
-                </ul>
-            </div>
-        </div>
-
-        <!-- Bottom Bar -->
-        <div id="bottom-bar">
-            <div class="stats">
-                <span>Earth Rotation: <span id="earth-rotation">1x</span></span>
-                <span>Satellites: <span id="satellite-count">0</span></span>
-                <span>FPS: <span id="fps-counter">60</span></span>
-            </div>
-            <div class="actions">
-                <button id="help-button" class="btn btn--sm btn--outline">Help</button>
-                <button id="reset-view" class="btn btn--sm btn--secondary">Reset View</button>
-            </div>
-        </div>
-
-        <!-- Loading Screen -->
-        <div id="loading-screen">
-            <div class="loading-content">
-                <h2>Loading satellites</h2>
-                <div class="loading-bar">
-                    <div class="loading-progress" id="loading-progress"></div>
-                </div>
-                <p id="loading-status">Initializing...</p>
-            </div>
+    <div id="bottom-bar">
+        <time id="clock"></time>
+        <div class="actions">
+            <button id="pause" class="btn">Pause</button>
+            <select id="rate" aria-label="Time speed">
+                <option value="1" selected>Real time</option>
+                <option value="10">10× faster</option>
+                <option value="60">60× faster</option>
+                <option value="600">600× faster</option>
+            </select>
+            <button id="now" class="btn">Now</button>
+            <button id="reset-view" class="btn">Reset view</button>
         </div>
     </div>
+</main>
 
-    <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
