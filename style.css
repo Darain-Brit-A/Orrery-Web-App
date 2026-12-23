@@ -94,7 +94,7 @@ select.field { width: auto; }
   .dock { left: var(--gap); max-width: none; width: auto; }
   .layers { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; }
   .chip { flex: none; }
-  input.field, select.field { flex: 1; min-width: 0; font-size: 13px; }
+  input.field, select.field { order: 3; flex: 1 1 40%; min-width: 0; min-height: 44px; font-size: 13px; }
   .info-panel { left: var(--gap); width: auto; max-height: 42%; min-height: 0; }
 }
 
