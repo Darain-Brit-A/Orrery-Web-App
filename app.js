@@ -551,41 +551,32 @@ class SolarSystem {
     }
     
     createAsteroidBelt() {
-        const asteroidCount = 2000;
-        const innerRadius = 24;
-        const outerRadius = 30;
-        
-        for (let i = 0; i < asteroidCount; i++) {
-            const geometry = new THREE.SphereGeometry(Math.random() * 0.05 + 0.02, 6, 6);
-            const material = new THREE.MeshLambertMaterial({
-                color: new THREE.Color().setHSL(0.1, 0.3, Math.random() * 0.3 + 0.2)
+        const count = 2000;
+        const belt = new THREE.InstancedMesh(
+            new THREE.IcosahedronGeometry(1, 0),
+            new THREE.MeshLambertMaterial(),
+            count
+        );
+        const color = new THREE.Color();
+
+        for (let i = 0; i < count; i++) {
+            const radius = 24 + Math.random() * 6;
+            this.asteroids.push({
+                radius,
+                angle: Math.random() * Math.PI * 2,
+                height: (Math.random() - 0.5) * 2,
+                size: Math.random() * 0.05 + 0.02,
+                velocity: (Math.random() * 0.02 + 0.01) / radius
             });
-            
-            const asteroid = new THREE.Mesh(geometry, material);
-            
-            const radius = innerRadius + Math.random() * (outerRadius - innerRadius);
-            const angle = Math.random() * Math.PI * 2;
-            const height = (Math.random() - 0.5) * 2;
-            
-            asteroid.position.set(
-                Math.cos(angle) * radius,
-                height,
-                Math.sin(angle) * radius
-            );
-            
-            asteroid.userData = {
-                orbitalRadius: radius,
-                angle: angle,
-                angularVelocity: (Math.random() * 0.02 + 0.01) / radius,
-                rotationSpeed: Math.random() * 0.05
-            };
-            
-            
-            this.scene.add(asteroid);
-            this.asteroids.push(asteroid);
+            belt.setColorAt(i, color.setHSL(0.1, 0.3, Math.random() * 0.3 + 0.2));
         }
+
+        belt.frustumCulled = false; // bounds would only cover one rock
+        this.belt = belt;
+        this.scene.add(belt);
+        this.updateAsteroids(0);
     }
-    
+
     setupEventListeners() {
         window.addEventListener('resize', () => this.handleResize());
 
@@ -605,7 +596,11 @@ class SolarSystem {
         });
 
         window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') this.clearSelection();
+            if (e.key === 'Escape') {
+                this.clearSelection();
+                document.getElementById('index').classList.remove('open');
+                document.getElementById('index-toggle').setAttribute('aria-expanded', 'false');
+            }
             if (e.code === 'Space' && !e.target.closest('button, input, a')) {
                 e.preventDefault();
                 this.toggleAnimation();
@@ -833,7 +828,7 @@ class SolarSystem {
 
     toggleAsteroids(show) {
         this.showAsteroids = show;
-        this.asteroids.forEach(asteroid => { asteroid.visible = show; });
+        this.belt.visible = show;
     }
 
     toggleStars(show) {
@@ -979,15 +974,15 @@ class SolarSystem {
     }
     
     updateAsteroids(delta) {
-        this.asteroids.forEach(asteroid => {
-            asteroid.userData.angle += asteroid.userData.angularVelocity * delta * this.animationSpeed;
-            
-            asteroid.position.x = Math.cos(asteroid.userData.angle) * asteroid.userData.orbitalRadius;
-            asteroid.position.z = Math.sin(asteroid.userData.angle) * asteroid.userData.orbitalRadius;
-            
-            asteroid.rotation.x += asteroid.userData.rotationSpeed * delta;
-            asteroid.rotation.y += asteroid.userData.rotationSpeed * delta;
+        const rock = new THREE.Object3D();
+        this.asteroids.forEach((a, i) => {
+            a.angle += a.velocity * delta * this.animationSpeed;
+            rock.position.set(Math.cos(a.angle) * a.radius, a.height, Math.sin(a.angle) * a.radius);
+            rock.scale.setScalar(a.size);
+            rock.updateMatrix();
+            this.belt.setMatrixAt(i, rock.matrix);
         });
+        this.belt.instanceMatrix.needsUpdate = true;
     }
 }
 
