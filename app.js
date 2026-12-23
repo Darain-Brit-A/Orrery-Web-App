@@ -92,12 +92,12 @@ class SolarSystem {
                 },
                 {
                     name: "Jupiter", distance: 32, size: 2.8, color: "#D8CA9D", orbitalPeriod: 11.86, rotationPeriod: 0.41,
-                    info: "Jupiter is a gas giant with over 95 moons. Its Great Red Spot is a storm larger than Earth that has raged for centuries.",
+                    info: "Jupiter is a gas giant with 115 known moons (2026). Its Great Red Spot is a storm larger than Earth that has raged for centuries.",
                     type: "Gas Giant", mass: "1.898 × 10²⁷ kg", cameraDistance: 12
                 },
                 {
                     name: "Saturn", distance: 42, size: 2.4, color: "#FAD5A5", orbitalPeriod: 29.46, rotationPeriod: 0.45,
-                    info: "Saturn's spectacular rings are made of ice and rock particles. It's less dense than water and has 146 known moons.",
+                    info: "Saturn's spectacular rings are made of ice and rock particles. It's less dense than water and has 293 known moons (2026).",
                     type: "Gas Giant", mass: "5.683 × 10²⁶ kg", cameraDistance: 10
                 },
                 {
@@ -120,12 +120,12 @@ class SolarSystem {
                 },
                 {
                     name: "Ceres", distance: 28, size: 0.074, color: "#A0A0A0", orbitalPeriod: 4.6, rotationPeriod: 0.38,
-                    info: "Ceres is the largest object in the asteroid belt and the only dwarf planet in the inner solar system. It contains about 25% of the asteroid belt's mass.",
+                    info: "Ceres is the largest object in the asteroid belt and the only dwarf planet in the inner solar system. It holds about a third of the asteroid belt's mass.",
                     type: "Dwarf Planet", mass: "9.39 × 10²⁰ kg", cameraDistance: 3,
                     classification: "Asteroid Belt Dwarf Planet", discoveryYear: 1801, atmosphere: "Thin water vapor"
                 },
                 {
-                    name: "Eris", distance: 96, size: 0.182, color: "#F5F5DC", orbitalPeriod: 558, rotationPeriod: 1.08,
+                    name: "Eris", distance: 96, size: 0.182, color: "#F5F5DC", orbitalPeriod: 558, rotationPeriod: 15.8,
                     info: "Eris is the most massive dwarf planet and was responsible for Pluto's reclassification. It has one known moon, Dysnomia.",
                     type: "Dwarf Planet", mass: "1.66 × 10²² kg", cameraDistance: 3,
                     classification: "Trans-Neptunian Object", discoveryYear: 2005, atmosphere: "Possible thin methane atmosphere"
@@ -162,8 +162,8 @@ class SolarSystem {
                     name: "NEOWISE", designation: "C/2020 F3", orbitalPeriod: 6766, perihelion: 17, aphelion: 715,
                     eccentricity: 0.9993, inclination: 128.9, nucleusSize: 0.15, lastPerihelion: "2020-07-03",
                     nextPerihelion: "8786-01-01", tailLength: 120, brightness: 0.4, color: "#87CEEB", orbitColor: "#87CEEB",
-                    info: "NEOWISE became the brightest comet visible from Earth in over 20 years during summer 2020. Discovered by the NEOWISE space telescope.",
-                    type: "Long-Period Comet", historicalSignificance: "Brightest comet of the 21st century so far", cameraDistance: 9
+                    info: "In summer 2020 NEOWISE was the brightest comet northern skywatchers had seen since Hale-Bopp in 1997. Discovered by the NEOWISE space telescope.",
+                    type: "Long-Period Comet", historicalSignificance: "Bright naked-eye comet of 2020", cameraDistance: 9
                 },
                 {
                     name: "Lovejoy", designation: "C/2014 Q2", orbitalPeriod: 11500, perihelion: 20, aphelion: 920,
@@ -890,7 +890,7 @@ class SolarSystem {
         const rows = [
             ['Mass', data.mass],
             ['Temperature', data.temperature],
-            ['Orbital period', data.orbitalPeriod && plural(data.orbitalPeriod, 'year')],
+            ['Orbital period', data.objectType === 'moon' ? '27.3 days' : data.orbitalPeriod && plural(data.orbitalPeriod, 'year')],
             ['Rotation period', data.rotationPeriod && plural(data.rotationPeriod, 'day')],
             ['Designation', data.designation],
             ['Last perihelion', data.lastPerihelion],
@@ -932,7 +932,7 @@ class SolarSystem {
         if (!at) return;
         sunCell.textContent = show(Math.hypot(at.x, at.y, at.z));
         earthCell.textContent = object.name === 'earth' ? 'You are here'
-            : object.name === 'moon' ? show(384400 / AU_KM)
+            : object.name === 'moon' ? '384,400 km on average'
             : show(Math.hypot(at.x - earth.x, at.y - earth.y, at.z - earth.z));
     }
 
@@ -943,6 +943,8 @@ class SolarSystem {
             const delta = Math.min(this.clock.getDelta(), 0.1); // no jump after a hidden tab
             const days = delta * this.daysPerSecond;
             this.jd = Math.min(Math.max(this.jd + days, FIRST_DAY), LAST_DAY);
+            // Stop at the end of the supported range instead of appearing to run
+            if ((days > 0 && this.jd === LAST_DAY) || (days < 0 && this.jd === FIRST_DAY)) this.toggleAnimation();
             this.updateCelestialObjects();
             this.updateAsteroids(days);
             this.spin(delta);
