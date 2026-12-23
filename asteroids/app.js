@@ -226,7 +226,7 @@ function startScene() {
 
     const resetView = () => {
         // Far enough to take in Jupiter's side of the widest orbits
-        const distance = isPhone() ? 17 : 9;
+        const distance = isPhone() ? 19 : 11;
         camera.position.set(0, distance * 0.85, distance * 0.53);
         controls.target.set(0, 0, 0);
         controls.update();
