@@ -291,7 +291,7 @@ class ProportionalAsteroidVisualization {
             alpha: true
         });
         
-        this.renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -774,7 +774,7 @@ class ProportionalAsteroidVisualization {
             <span style="font-size: 9px;">Current: ${currentSize} units</span>
         `;
         labelDiv.style.display = this.showLabels ? 'block' : 'none';
-        document.body.appendChild(labelDiv);
+        document.querySelector('.main-content').appendChild(labelDiv);
         
         this.labels.push({
             element: labelDiv,
@@ -1047,7 +1047,7 @@ class ProportionalAsteroidVisualization {
                     label.element.style.display = 'block';
                     
                     const distance = this.camera.position.distanceTo(label.asteroid.position);
-                    const scale = Math.max(0.4, Math.min(1.2, 40 / distance));
+                    const scale = Math.max(0.85, Math.min(1.2, 40 / distance));
                     label.element.style.transform = `translate(-50%, -100%) scale(${scale})`;
                 } else {
                     label.element.style.display = 'none';
@@ -1166,7 +1166,7 @@ class ProportionalAsteroidVisualization {
         const canvas = document.getElementById('canvas');
         this.camera.aspect = canvas.clientWidth / canvas.clientHeight;
         this.camera.updateProjectionMatrix();
-        this.renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        this.renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     }
 
     completeLoading() {
@@ -1235,57 +1235,6 @@ class ProportionalAsteroidVisualization {
         this.renderer.render(this.scene, this.camera);
     }
 }
-
-// Create a scene, camera, and renderer
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas') });
-renderer.setSize(window.innerWidth, window.innerHeight);
-
-// Load Earth texture
-const textureLoader = new THREE.TextureLoader();
-const earthTexture = textureLoader.load('textures/earth.jpg', () => {
-    console.log('Earth texture loaded successfully');
-}, undefined, (error) => {
-    console.error('Error loading Earth texture:', error);
-});
-
-// Create Earth geometry and material
-const earthGeometry = new THREE.SphereGeometry(6.371, 64, 64); // Radius = 6.371 (Earth's radius in proportional units)
-const earthMaterial = new THREE.MeshStandardMaterial({
-    map: earthTexture, // Apply the Earth texture
-    roughness: 0.8,    // Adjust material properties for realism
-    metalness: 0.1
-});
-
-// Create the Earth mesh
-const earth = new THREE.Mesh(earthGeometry, earthMaterial);
-
-// Add Earth to the scene
-scene.add(earth);
-
-// Add a light source
-const light = new THREE.PointLight(0xffffff, 1, 100);
-light.position.set(10, 10, 10);
-scene.add(light);
-
-// Position the camera
-camera.position.z = 20;
-
-// Animation loop
-function animate() {
-    requestAnimationFrame(animate);
-    earth.rotation.y += 0.001; // Rotate Earth slowly
-    renderer.render(scene, camera);
-}
-animate();
-
-// Handle window resize
-window.addEventListener('resize', () => {
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-});
 
 // Initialize the proportional visualization
 document.addEventListener('DOMContentLoaded', () => {

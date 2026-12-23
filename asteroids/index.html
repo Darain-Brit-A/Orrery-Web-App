@@ -3,24 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Proportional Earth & Asteroids 3D Visualization</title>
+    <title>Orrery: Near-Earth asteroids</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%275%27 fill=%27%23f2b64c%27/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <!-- Navigation Bar -->
     <nav class="navbar">
-        <div class="navbar-container">
-            <a href="../index.html" class="navbar-link">Solar System</a>
-            <a href="../satellite/index.html" class="navbar-link">Satellite Explorer</a>
-            <a href="index.html" class="navbar-link active">Asteroids</a>
-        </div>
-    </nav>
+    <a class="brand" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10.5" ry="5" transform="rotate(-24 12 12)"/><circle cx="21" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg>Orrery</a>
+    <div class="navbar-container">
+        <a href="../index.html" class="navbar-link">Solar System</a>
+        <a href="../satellite/index.html" class="navbar-link">Satellites</a>
+        <a href="index.html" class="navbar-link active" aria-current="page">Asteroids</a>
+    </div>
+</nav>
 
-    <div id="loading-screen" class="loading-screen">
+    <div id="loading-screen" class="loader">
         <div class="loading-content">
             <div class="loading-spinner"></div>
-            <h2>Loading Proportional Earth & Asteroids...</h2>
-            <p>Creating scientifically accurate proportional scaling visualization</p>
+            <h2>Loading asteroids</h2>
             <div class="loading-progress">
                 <div class="progress-bar">
                     <div id="progress-fill" class="progress-fill"></div>
@@ -31,26 +33,18 @@
     </div>
 
     <div id="app" class="app">
-        <header class="header">
-            <h1>Proportional Earth & Near-Earth Asteroids</h1>
-            <p>Scientifically accurate 3D visualization with true proportional scaling based on real measurements</p>
-            <div class="scale-indicator">
-                <div class="current-scale">
-                    <span class="scale-label">Current Scale:</span>
-                    <span id="current-scale-display" class="scale-value">Enhanced (100x)</span>
-                </div>
-                <div class="earth-info">
-                    <span class="scale-label">Earth Diameter:</span>
-                    <span class="scale-value">12,742 km (Reference)</span>
-                </div>
-            </div>
-        </header>
-
         <div class="main-content">
             <canvas id="canvas"></canvas>
             
-            <div class="controls-panel">
-                <h3>Proportional Scale Controls</h3>
+            <details class="controls-panel" open>
+                <summary>
+                    <div class="header">
+                        <h1>Near-Earth asteroids</h1>
+                        <p class="scale-line">Scale: <span id="current-scale-display" class="scale-value">Enhanced (100x)</span></p>
+                        <p class="scale-line">Earth diameter: <span class="scale-value">12,742 km</span></p>
+                    </div>
+                </summary>
+                
                 
                 <div class="control-group">
                     <label class="form-label" for="scale-mode">Asteroid Scale Mode</label>
@@ -127,8 +121,9 @@
                 <div class="control-group">
                     <button id="reset-camera" class="btn btn--secondary btn--sm">Reset View</button>
                 </div>
-            </div>
+            </details>
 
+            <aside class="side">
             <div class="size-comparison-panel">
                 <h4>Real-World Size Comparisons</h4>
                 <div id="size-comparisons" class="size-comparisons">
@@ -138,6 +133,30 @@
                     </div>
                 </div>
             </div>
+
+            <div class="proportional-info">
+                <div class="proportional-stats">
+                    <h4>Proportional Scale Reference</h4>
+                    <div class="reference-item">
+                        <span class="reference-label">Earth Radius:</span>
+                        <span class="reference-value">6.371 units (6,371 km)</span>
+                    </div>
+                    <div class="reference-item">
+                        <span class="reference-label">Scaling Formula:</span>
+                        <span class="reference-value">diameter_m ÷ 12,742,000 × 6.371</span>
+                    </div>
+                    <div class="reference-item">
+                        <span class="reference-label">Smallest Asteroid:</span>
+                        <span class="reference-value" id="smallest-asteroid">-</span>
+                    </div>
+                    <div class="reference-item">
+                        <span class="reference-label">Largest Asteroid:</span>
+                        <span class="reference-value" id="largest-asteroid">-</span>
+                    </div>
+                </div>
+            </div>
+
+            </aside>
 
             <div id="info-panel" class="info-panel hidden">
                 <div class="info-header">
@@ -229,35 +248,14 @@
                 </div>
             </div>
 
-            <div class="proportional-info">
-                <div class="proportional-stats">
-                    <h4>Proportional Scale Reference</h4>
-                    <div class="reference-item">
-                        <span class="reference-label">Earth Radius:</span>
-                        <span class="reference-value">6.371 units (6,371 km)</span>
-                    </div>
-                    <div class="reference-item">
-                        <span class="reference-label">Scaling Formula:</span>
-                        <span class="reference-value">diameter_m ÷ 12,742,000 × 6.371</span>
-                    </div>
-                    <div class="reference-item">
-                        <span class="reference-label">Smallest Asteroid:</span>
-                        <span class="reference-value" id="smallest-asteroid">-</span>
-                    </div>
-                    <div class="reference-item">
-                        <span class="reference-label">Largest Asteroid:</span>
-                        <span class="reference-value" id="largest-asteroid">-</span>
-                    </div>
-                </div>
-            </div>
-
             <div class="instructions">
-                <p><strong>Proportional Scaling:</strong> Drag to orbit • Scroll to zoom • Click asteroids for size details • Adjust scale mode to see true proportions • True scale shows scientifically accurate sizes relative to Earth</p>
+                <p>Drag to orbit, scroll to zoom, click an asteroid for its size and risk.</p>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script>if (innerWidth <= 720) document.querySelector(".controls-panel").open = false;</script>
     <script src="app.js"></script>
 </body>
 </html>
