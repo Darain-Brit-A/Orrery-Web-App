@@ -47,8 +47,9 @@
   padding: 10px; display: flex; flex-direction: column; gap: 8px;
 }
 .dock-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
-.speed { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 190px; color: var(--muted); }
-.speed output { color: var(--text); min-width: 34px; text-align: right; }
+.field { min-height: 32px; border: 1px solid var(--line); border-radius: var(--radius-sm); background-color: var(--raised); }
+input.field { width: 132px; padding: 0 8px; }
+select.field { width: auto; }
 .layers { border-top: 1px solid var(--line); padding-top: 8px; gap: 6px; }
 .chip { position: relative; cursor: pointer; }
 .chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; }
@@ -93,7 +94,7 @@
   .dock { left: var(--gap); max-width: none; width: auto; }
   .layers { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px; }
   .chip { flex: none; }
-  .speed { order: 3; flex-basis: 100%; }
+  input.field, select.field { flex: 1; min-width: 0; font-size: 13px; }
   .info-panel { left: var(--gap); width: auto; max-height: 42%; min-height: 0; }
 }
 

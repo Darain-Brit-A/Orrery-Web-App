@@ -1,4 +1,26 @@
-// Solar System Explorer - Enhanced 3D Simulation
+// Orrery: the solar system on any date from 1800 to 2050. Orbit maths is in orbit.js.
+
+// Orbit radius on screen for a distance in AU. Compressed so that Mercury and
+// Eris fit in one view; directions and timing stay true.
+const RADIUS_SCALE = [[0, 0], [0.387, 8], [0.723, 12], [1, 16], [1.524, 22], [2.77, 28],
+    [5.2, 32], [9.54, 42], [19.2, 52], [30.07, 62], [39.5, 78], [68, 96]];
+const sceneRadius = (au) => {
+    const last = RADIUS_SCALE[RADIUS_SCALE.length - 1];
+    if (au >= last[0]) return last[1] + 30 * Math.log(au / last[0]);
+    const i = RADIUS_SCALE.findIndex(([x]) => x > au);
+    const [x0, y0] = RADIUS_SCALE[i - 1], [x1, y1] = RADIUS_SCALE[i];
+    return y0 + (y1 - y0) * (au - x0) / (x1 - x0);
+};
+// Ecliptic AU to scene units, with ecliptic north up
+const toScene = (p, target = new THREE.Vector3()) => {
+    const au = Math.hypot(p.x, p.y, p.z);
+    const k = au ? sceneRadius(au) / au : 0;
+    return target.set(p.x * k, p.z * k, -p.y * k);
+};
+const FIRST_DAY = Orbit.julianDate(new Date('1800-01-01T00:00:00Z'));
+const LAST_DAY = Orbit.julianDate(new Date('2050-12-31T00:00:00Z'));
+const toISODate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 10);
+const AU_KM = 149597870.7;
 class SolarSystem {
     constructor() {
         this.scene = null;
@@ -12,8 +34,8 @@ class SolarSystem {
         this.animationId = null;
         this.clock = new THREE.Clock();
         this.isPlaying = true;
-        this.animationSpeed = 1.0;
-        this.currentTime = 0;
+        this.daysPerSecond = 7;
+        this.jd = Orbit.julianDate(new Date());
         
         // Scene objects
         this.celestialObjects = {};
@@ -185,6 +207,8 @@ class SolarSystem {
 
             this.setupEventListeners();
             this.setupUI();
+            this.updateCelestialObjects();
+            this.applyLink();
             this.animate();
 
             await texturesReady;
@@ -331,15 +355,12 @@ class SolarSystem {
         });
 
         const planet = new THREE.Mesh(geometry, material);
-        planet.userData = { ...planetData, objectType: 'planet', angle: Math.random() * Math.PI * 2 };
+        planet.userData = { ...planetData, objectType: 'planet' };
         planet.name = planetData.name.toLowerCase();
         planet.castShadow = true;
         planet.receiveShadow = true;
 
-        // Create orbit line
-        if (this.showOrbitLines) {
-            this.createOrbitLine(planetData.distance, planetData.color);
-        }
+        this.createOrbit(planet.name, planetData.color, 0.28);
 
         // Add rings for Saturn and Uranus
         if (planetData.name === 'Saturn' || planetData.name === 'Uranus') {
@@ -355,15 +376,12 @@ class SolarSystem {
         const material = new THREE.MeshLambertMaterial({ color: dwarfPlanetData.color });
         
         const dwarfPlanet = new THREE.Mesh(geometry, material);
-        dwarfPlanet.userData = { ...dwarfPlanetData, objectType: 'dwarf-planet', angle: Math.random() * Math.PI * 2 };
+        dwarfPlanet.userData = { ...dwarfPlanetData, objectType: 'dwarf-planet' };
         dwarfPlanet.name = dwarfPlanetData.name.toLowerCase();
         dwarfPlanet.castShadow = true;
         dwarfPlanet.receiveShadow = true;
         
-        // Create orbit line
-        if (this.showOrbitLines) {
-            this.createOrbitLine(dwarfPlanetData.distance, dwarfPlanetData.color);
-        }
+        this.createOrbit(dwarfPlanet.name, dwarfPlanetData.color, 0.22);
         
         // Add rings for Haumea
         if (dwarfPlanetData.name === 'Haumea') {
@@ -385,17 +403,14 @@ class SolarSystem {
         const comet = new THREE.Mesh(geometry, material);
         comet.userData = { 
             ...cometData, 
-            objectType: 'comet', 
-            angle: 0,
-            eccentricAngle: 0
+            objectType: 'comet'
         };
         comet.name = cometData.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
         
         // Create comet tail
         this.createCometTail(comet, cometData);
         
-        // Create elliptical orbit line
-        this.createEllipticalOrbit(cometData);
+        this.createOrbit(comet.name, cometData.orbitColor, 0.18);
         
         this.scene.add(comet);
         this.celestialObjects[comet.name] = comet;
@@ -412,7 +427,6 @@ class SolarSystem {
             parentPlanet: 'earth',
             distance: 3,
             orbitalPeriod: 0.075,
-            angle: 0,
             info: "Earth's only natural satellite, responsible for tides and stabilizing Earth's rotation.",
             type: 'Natural Satellite',
             mass: '7.342 × 10²² kg',
@@ -426,65 +440,25 @@ class SolarSystem {
         this.celestialObjects.moon = moon;
     }
     
-    createOrbitLine(radius, color) {
-        const points = [];
-        const segments = 160;
-        
-        for (let i = 0; i <= segments; i++) {
-            const angle = (i / segments) * Math.PI * 2;
-            points.push(new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius));
-        }
-        
-        const geometry = new THREE.BufferGeometry().setFromPoints(points);
-        const material = new THREE.LineBasicMaterial({
-            color: color,
-            transparent: true,
-            opacity: 0.28
-        });
-        
-        const orbitLine = new THREE.Line(geometry, material);
-        this.scene.add(orbitLine);
-        this.orbitLines.push(orbitLine);
+    createOrbit(id, color, opacity) {
+        const points = Orbit.orbitPath(id, this.jd, 360).map(p => toScene(p));
+        const line = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(points),
+            new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+        );
+        this.scene.add(line);
+        this.orbitLines.push(line);
     }
     
-    createEllipticalOrbit(cometData) {
-        const points = [];
-        const segments = 256;
-        const a = (cometData.aphelion + cometData.perihelion) / 2;
-        const c = (cometData.aphelion - cometData.perihelion) / 2;
-        const b = Math.sqrt(a * a - c * c);
-        
-        for (let i = 0; i <= segments; i++) {
-            const angle = (i / segments) * Math.PI * 2;
-            const x = a * Math.cos(angle) + c;
-            const z = b * Math.sin(angle);
-            points.push(new THREE.Vector3(x, 0, z));
-        }
-        
-        const geometry = new THREE.BufferGeometry().setFromPoints(points);
-        const material = new THREE.LineBasicMaterial({
-            color: cometData.orbitColor,
-            transparent: true,
-            opacity: 0.2
-        });
-        
-        const orbitLine = new THREE.Line(geometry, material);
-        orbitLine.rotation.x = THREE.MathUtils.degToRad(cometData.inclination || 0);
-        this.scene.add(orbitLine);
-        this.orbitLines.push(orbitLine);
-    }
-    
+    // A cone with its tip on the nucleus; updateCometTail points it away from the Sun.
     createCometTail(comet, cometData) {
-        const tailGeometry = new THREE.ConeGeometry(0.1, cometData.tailLength * 0.1, 8);
-        const tailMaterial = new THREE.MeshBasicMaterial({
-            color: cometData.color,
-            transparent: true,
-            opacity: 0.3
-        });
-        
-        const tail = new THREE.Mesh(tailGeometry, tailMaterial);
-        tail.position.set(-cometData.tailLength * 0.05, 0, 0);
-        tail.rotation.z = Math.PI / 2;
+        const length = cometData.tailLength * 0.05;
+        const geometry = new THREE.ConeGeometry(0.25, length, 12, 1, true);
+        geometry.translate(0, -length / 2, 0);
+        const tail = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+            color: cometData.color, transparent: true, opacity: 0.3,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        }));
         comet.add(tail);
         this.tails.push(tail);
     }
@@ -566,7 +540,7 @@ class SolarSystem {
                 angle: Math.random() * Math.PI * 2,
                 height: (Math.random() - 0.5) * 2,
                 size: Math.random() * 0.05 + 0.02,
-                velocity: (Math.random() * 0.02 + 0.01) / radius
+                velocity: 0.0172 / Math.pow(2.2 + (radius - 24) / 6, 1.5)
             });
             belt.setColorAt(i, color.setHSL(0.1, 0.3, Math.random() * 0.3 + 0.2));
         }
@@ -612,13 +586,16 @@ class SolarSystem {
         const on = (id, type, handler) => document.getElementById(id).addEventListener(type, handler);
 
         on('play-pause', 'click', () => this.toggleAnimation());
-        on('reset-time', 'click', () => this.resetTime());
+        on('today', 'click', () => this.setDate(Orbit.julianDate(new Date())));
         on('reset-view', 'click', () => this.resetView());
         on('screenshot-btn', 'click', () => this.takeScreenshot());
-        on('speed-slider', 'input', (e) => {
-            this.animationSpeed = parseFloat(e.target.value);
-            document.getElementById('speed-value').textContent = `${this.animationSpeed.toFixed(1)}x`;
+        on('rate', 'change', (e) => { this.daysPerSecond = Number(e.target.value); });
+        on('date', 'change', (e) => {
+            const date = new Date(`${e.target.value}T12:00:00Z`);
+            if (!Number.isNaN(date.getTime())) this.setDate(Orbit.julianDate(date));
+            this.saveLink();
         });
+        window.addEventListener('hashchange', () => this.applyLink());
 
         on('orbit-lines-toggle', 'change', (e) => this.toggleOrbitLines(e.target.checked));
         on('asteroids-toggle', 'change', (e) => this.toggleAsteroids(e.target.checked));
@@ -739,6 +716,7 @@ class SolarSystem {
         this.isPlaying = !this.isPlaying;
         this.clock.getDelta(); // drop the time spent paused
         this.updatePlayButton();
+        this.saveLink();
     }
 
     updatePlayButton() {
@@ -748,14 +726,42 @@ class SolarSystem {
         btn.setAttribute('aria-label', this.isPlaying ? 'Pause' : 'Play');
     }
 
-    resetTime() {
-        this.currentTime = 0;
-        Object.values(this.celestialObjects).forEach(obj => {
-            if (obj.userData.angle !== undefined) {
-                obj.userData.angle = Math.random() * Math.PI * 2;
-            }
-        });
-        this.updateCelestialObjects(0);
+    setDate(jd) {
+        const next = Math.min(Math.max(jd, FIRST_DAY), LAST_DAY);
+        this.updateAsteroids(next - this.jd);
+        this.jd = next;
+        this.updateCelestialObjects();
+        this.showDate();
+        this.saveLink();
+    }
+
+    showDate() {
+        const input = document.getElementById('date');
+        const value = toISODate(this.jd);
+        if (document.activeElement !== input && input.value !== value) input.value = value;
+        this.updateDistances();
+    }
+
+    // #mars&date=2030-01-01 opens on that body and day
+    applyLink() {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const date = new Date(`${params.get('date')}T12:00:00Z`);
+        if (params.has('date') && !Number.isNaN(date.getTime())) {
+            this.setDate(Orbit.julianDate(date));
+            if (this.isPlaying) this.toggleAnimation(); // hold the day that was asked for
+        }
+        const target = [...params.keys()].find(key => key !== 'date');
+        if (target && Object.prototype.hasOwnProperty.call(this.celestialObjects, target)) {
+            this.navigateToObject(target);
+        }
+        this.showDate();
+    }
+
+    saveLink() {
+        const parts = [];
+        if (this.selectedObject) parts.push(this.selectedObject.name);
+        if (!this.isPlaying) parts.push(`date=${toISODate(this.jd)}`);
+        history.replaceState(null, '', parts.length ? `#${parts.join('&')}` : location.pathname + location.search);
     }
 
     navigateToObject(id) {
@@ -772,9 +778,18 @@ class SolarSystem {
             duration: still ? 1 : 1600,
             from: this.camera.position.clone(),
             fromTarget: this.controls.target.clone(),
-            offset: new THREE.Vector3(distance, distance * 0.5, distance)
+            offset: this.viewOffset(obj, distance)
         };
         this.selectObject(obj);
+    }
+
+    // Look from the far side of the body so the Sun never blocks the view
+    viewOffset(obj, distance) {
+        const outward = obj.position.clone().setY(0);
+        if (outward.lengthSq() === 0) return new THREE.Vector3(distance, distance * 0.5, distance);
+        outward.normalize();
+        const side = new THREE.Vector3(-outward.z, 0, outward.x);
+        return outward.add(side).multiplyScalar(distance).setY(distance * 0.6);
     }
 
     // Fly to a moving body, then keep it centred while it orbits.
@@ -804,6 +819,7 @@ class SolarSystem {
         this.flight = null;
         document.getElementById('info-panel').classList.remove('active');
         document.querySelectorAll('.nav-btn').forEach(b => b.removeAttribute('aria-current'));
+        this.saveLink();
     }
 
     resetView() {
@@ -866,6 +882,7 @@ class SolarSystem {
             if (b.dataset.target === key) b.setAttribute('aria-current', 'true');
             else b.removeAttribute('aria-current');
         });
+        this.saveLink();
     }
 
     showObjectInfo(data) {
@@ -890,93 +907,94 @@ class SolarSystem {
                     <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </header>
-            <dl>${rows}</dl>
+            <dl>${data.objectType === 'star' ? '' : `
+                <div><dt>From the Sun</dt><dd id="from-sun"></dd></div>
+                <div><dt>From Earth</dt><dd id="from-earth"></dd></div>`}${rows}</dl>
             <p class="info-description">${data.info}</p>
             ${data.name === 'Earth' ? '<a class="btn btn--primary" href="satellite/index.html">See satellites around Earth</a>' : ''}
         `;
         document.getElementById('close-info').addEventListener('click', () => this.clearSelection());
         document.getElementById('info-panel').classList.add('active');
+        this.updateDistances();
+    }
+
+    // Real distances on the date shown, not the compressed on-screen ones
+    updateDistances() {
+        const sunCell = document.getElementById('from-sun');
+        const object = this.selectedObject;
+        if (!sunCell || !object) return;
+        const earthCell = document.getElementById('from-earth');
+        const show = (au) => au < 0.01
+            ? `${Math.round(au * AU_KM).toLocaleString()} km`
+            : `${au.toFixed(au < 10 ? 3 : 1)} AU`;
+        const earth = Orbit.position('earth', this.jd);
+        const at = object.name === 'moon' ? earth : Orbit.position(object.name, this.jd);
+        if (!at) return;
+        sunCell.textContent = show(Math.hypot(at.x, at.y, at.z));
+        earthCell.textContent = object.name === 'earth' ? 'You are here'
+            : object.name === 'moon' ? show(384400 / AU_KM)
+            : show(Math.hypot(at.x - earth.x, at.y - earth.y, at.z - earth.z));
     }
 
     animate() {
         this.animationId = requestAnimationFrame(() => this.animate());
 
         if (this.isPlaying) {
-            const delta = this.clock.getDelta();
-            this.currentTime += delta * this.animationSpeed;
-            this.updateCelestialObjects(this.currentTime);
-            this.updateAsteroids(delta);
+            const delta = Math.min(this.clock.getDelta(), 0.1); // no jump after a hidden tab
+            const days = delta * this.daysPerSecond;
+            this.jd = Math.min(Math.max(this.jd + days, FIRST_DAY), LAST_DAY);
+            this.updateCelestialObjects();
+            this.updateAsteroids(days);
+            this.spin(delta);
         }
 
         this.updateCamera();
         this.renderer.render(this.scene, this.camera);
         this.updateLabels();
-        if (this.frameCount++ % 6 === 0) this.drawMap();
-    }
-
-    updateCelestialObjects(time) {
-        // Update planets
-        this.solarSystemData.planets.forEach(planetData => {
-            const planet = this.celestialObjects[planetData.name.toLowerCase()];
-            if (planet) {
-                const speed = 2 * Math.PI / (planetData.orbitalPeriod * 100);
-                planet.userData.angle += speed * this.animationSpeed;
-                
-                planet.position.x = Math.cos(planet.userData.angle) * planetData.distance;
-                planet.position.z = Math.sin(planet.userData.angle) * planetData.distance;
-                
-                // Rotation
-                planet.rotation.y += (2 * Math.PI / (planetData.rotationPeriod * 10)) * this.animationSpeed;
-            }
-        });
-        
-        // Update dwarf planets
-        this.solarSystemData.dwarfPlanets.forEach(dwarfPlanetData => {
-            const dwarfPlanet = this.celestialObjects[dwarfPlanetData.name.toLowerCase()];
-            if (dwarfPlanet) {
-                const speed = 2 * Math.PI / (dwarfPlanetData.orbitalPeriod * 100);
-                dwarfPlanet.userData.angle += speed * this.animationSpeed;
-                
-                dwarfPlanet.position.x = Math.cos(dwarfPlanet.userData.angle) * dwarfPlanetData.distance;
-                dwarfPlanet.position.z = Math.sin(dwarfPlanet.userData.angle) * dwarfPlanetData.distance;
-                
-                // Rotation
-                dwarfPlanet.rotation.y += (2 * Math.PI / (dwarfPlanetData.rotationPeriod * 10)) * this.animationSpeed;
-            }
-        });
-        
-        // Update comets
-        this.solarSystemData.comets.forEach(cometData => {
-            const comet = this.celestialObjects[cometData.name.toLowerCase().replace(/[^a-z0-9]/g, '-')];
-            if (comet) {
-                const speed = 2 * Math.PI / (cometData.orbitalPeriod * 10);
-                comet.userData.eccentricAngle += speed * this.animationSpeed;
-                
-                const a = (cometData.aphelion + cometData.perihelion) / 2;
-                const c = (cometData.aphelion - cometData.perihelion) / 2;
-                const b = Math.sqrt(a * a - c * c);
-                
-                comet.position.x = a * Math.cos(comet.userData.eccentricAngle) + c;
-                comet.position.z = b * Math.sin(comet.userData.eccentricAngle);
-            }
-        });
-        
-        // Update moon
-        const moon = this.celestialObjects.moon;
-        const earth = this.celestialObjects.earth;
-        if (moon && earth) {
-            const speed = 2 * Math.PI / (moon.userData.orbitalPeriod * 100);
-            moon.userData.angle += speed * this.animationSpeed;
-            
-            moon.position.x = earth.position.x + Math.cos(moon.userData.angle) * moon.userData.distance;
-            moon.position.z = earth.position.z + Math.sin(moon.userData.angle) * moon.userData.distance;
+        if (this.frameCount++ % 6 === 0) {
+            this.drawMap();
+            this.showDate();
         }
     }
-    
-    updateAsteroids(delta) {
+
+    updateCelestialObjects() {
+        Object.entries(this.celestialObjects).forEach(([id, object]) => {
+            const at = Orbit.position(id, this.jd);
+            if (!at) return;
+            toScene(at, object.position);
+            if (object.userData.objectType === 'comet') this.updateCometTail(object, at);
+        });
+
+        // The Moon from its mean longitude, drawn far out so it clears Earth
+        const { moon, earth } = this.celestialObjects;
+        const longitude = THREE.MathUtils.degToRad((218.316 + 13.176396 * (this.jd - 2451545)) % 360);
+        moon.position.set(
+            earth.position.x + Math.cos(longitude) * moon.userData.distance,
+            earth.position.y,
+            earth.position.z - Math.sin(longitude) * moon.userData.distance
+        );
+    }
+
+    // Tails point away from the Sun and grow as the comet nears it
+    updateCometTail(comet, at) {
+        const tail = comet.children[0];
+        const outward = comet.position.clone().normalize();
+        tail.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), outward);
+        tail.scale.setScalar(Math.min(Math.max(3 / Math.hypot(at.x, at.y, at.z), 0.12), 1));
+    }
+
+    // Cosmetic: real rotation would blur into noise at a week per second
+    spin(delta) {
+        Object.values(this.celestialObjects).forEach(object => {
+            const period = object.userData.rotationPeriod;
+            if (period) object.rotation.y += delta * 0.4 / Math.sqrt(period);
+        });
+    }
+
+    updateAsteroids(days) {
         const rock = new THREE.Object3D();
         this.asteroids.forEach((a, i) => {
-            a.angle += a.velocity * delta * this.animationSpeed;
+            a.angle += a.velocity * days;
             rock.position.set(Math.cos(a.angle) * a.radius, a.height, Math.sin(a.angle) * a.radius);
             rock.scale.setScalar(a.size);
             rock.updateMatrix();

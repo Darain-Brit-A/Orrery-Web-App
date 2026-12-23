@@ -60,11 +60,18 @@
         <div class="dock-row">
             <button id="index-toggle" class="btn index-toggle" aria-expanded="false">Objects</button>
             <button id="play-pause" class="btn btn--primary btn--icon" aria-label="Pause" title="Play or pause (Space)"></button>
-            <label class="speed">Speed
-                <input type="range" id="speed-slider" min="0.1" max="10" step="0.1" value="1">
-                <output id="speed-value">1.0x</output>
-            </label>
-            <button id="reset-time" class="btn" title="Move every body to a new starting position">Shuffle</button>
+            <input type="date" id="date" class="field" min="1800-01-01" max="2050-12-31" aria-label="Date shown">
+            <button id="today" class="btn">Today</button>
+            <select id="rate" class="field" aria-label="Time speed">
+                <option value="0.0000115741">Real time</option>
+                <option value="0.0416667">1 hour/s</option>
+                <option value="1">1 day/s</option>
+                <option value="7" selected>1 week/s</option>
+                <option value="30">1 month/s</option>
+                <option value="365">1 year/s</option>
+                <option value="-7">Back 1 week/s</option>
+                <option value="-365">Back 1 year/s</option>
+            </select>
             <button id="reset-view" class="btn">Reset view</button>
             <button id="screenshot-btn" class="btn btn--icon" aria-label="Save screenshot" title="Save screenshot"><svg class="icon" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
         </div>
@@ -87,6 +94,7 @@
     <p id="loading-text">Loading textures</p>
 </div>
 
+<script src="orbit.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
