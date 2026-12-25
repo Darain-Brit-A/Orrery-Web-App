@@ -30,13 +30,13 @@
 }
 .info-panel.active { opacity: 1; visibility: visible; transform: none; }
 .info-panel header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-.info-panel h3 { font-size: 26px; font-weight: 650; font-stretch: 80%; }
+.info-panel h3 { font: var(--title-object); font-stretch: 80%; }
 .object-type { color: var(--muted); margin-top: 3px; }
 .info-panel dl { margin: 14px 0; }
 .info-panel dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--line); }
 .info-panel dt { color: var(--muted); }
 .info-panel dd { margin: 0; text-align: right; font-weight: 500; }
-.info-description { color: #c6cde0; line-height: 1.6; }
+.info-description { color: var(--text-soft); line-height: 1.6; }
 .info-panel .btn--primary { width: 100%; margin-top: 14px; text-decoration: none; }
 
 /* Control dock */
@@ -65,7 +65,7 @@ select.field { width: auto; }
 .label {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
   padding: 1px 6px; background: none; border: 0; border-radius: var(--radius-sm);
-  font-size: 12px; font-weight: 500; color: #cdd4e8; white-space: nowrap;
+  font-size: 12px; font-weight: 500; color: var(--text-soft); white-space: nowrap;
   text-shadow: 0 1px 3px #000, 0 0 2px #000;
 }
 .label:hover { color: var(--accent); }
@@ -82,12 +82,20 @@ select.field { width: auto; }
   .index { display: none; width: auto; right: var(--gap); top: auto; max-height: 50%; bottom: 150px; z-index: 40; }
   .index.open { display: block; }
   .index-toggle { display: inline-flex; }
-  .dock-row { gap: 6px; }
   .dock .btn:not(.btn--icon) { padding: 0 7px; font-size: 13px; }
-  .dock-row { gap: 4px; }
+  .dock-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  #play-pause { order: 1; grid-column: span 2; width: 100%; }
+  input.field { order: 2; grid-column: span 5; }
+  select.field { order: 3; grid-column: span 5; }
+  .index-toggle, #today, #reset-view, .layers, #screenshot-btn { order: 4; grid-column: span 2; width: 100%; }
+  .index-toggle, #reset-view { grid-column: span 3; }
+  .layers summary { width: 100%; }
   .dock { left: var(--gap); max-width: none; width: auto; }
-  input.field, select.field { order: 3; flex: 1 1 40%; min-width: 0; min-height: 44px; font-size: 13px; }
-  .info-panel { left: var(--gap); width: auto; max-height: 42%; min-height: 0; }
+  input.field, select.field { width: 100%; min-width: 0; min-height: 44px; font-size: 13px; }
+  .info-panel { left: var(--gap); width: auto; max-height: 44%; min-height: 0; padding: 12px 14px; }
+  .info-panel dl { margin: 8px 0; }
+  .info-panel dl div { padding: 4px 0; }
+  .info-description { line-height: 1.45; }
 }
 
 @media (pointer: coarse) {

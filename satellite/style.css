@@ -5,7 +5,8 @@
 
 .card { position: fixed; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .card__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
-.card__header h3 { font-size: 15px; font-weight: 650; }
+.card__header h3 { font: var(--title-panel); font-stretch: 80%; }
+#info-title { font: var(--title-object); font-stretch: 80%; }
 .card__body { padding: 14px; margin: 0; }
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }

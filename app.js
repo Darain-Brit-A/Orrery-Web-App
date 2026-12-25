@@ -21,6 +21,7 @@ const FIRST_DAY = Orbit.julianDate(new Date('1800-01-01T00:00:00Z'));
 const LAST_DAY = Orbit.julianDate(new Date('2050-12-31T00:00:00Z'));
 const toISODate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 10);
 const AU_KM = 149597870.7;
+const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 class SolarSystem {
     constructor() {
         this.scene = null;
@@ -180,7 +181,7 @@ class SolarSystem {
                     type: "Long-Period Comet", historicalSignificance: "Brightest comet since 1965", cameraDistance: 11
                 },
                 {
-                    name: "Churyumov-Gerasimenko", designation: "67P/Churyumov-Gerasimenko", orbitalPeriod: 6.4, perihelion: 20, aphelion: 85,
+                    name: "Churyumov-Gerasimenko", short: "67P", designation: "67P/Churyumov-Gerasimenko", orbitalPeriod: 6.4, perihelion: 20, aphelion: 85,
                     eccentricity: 0.641, inclination: 7.0, nucleusSize: 0.12, lastPerihelion: "2021-11-02",
                     nextPerihelion: "2028-03-15", tailLength: 45, brightness: 0.4, color: "#DDA0DD", orbitColor: "#DDA0DD",
                     info: "Target of ESA's Rosetta mission, which orbited the comet and landed the Philae probe on its surface in 2014.",
@@ -259,8 +260,6 @@ class SolarSystem {
         });
         this.handleResize();
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.shadowMap.enabled = false; // distances are squashed, so shadows would be false
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
     
     setupControls() {
@@ -276,9 +275,6 @@ class SolarSystem {
         // Sun light
         const sunLight = new THREE.PointLight(0xffffff, 1.25, 1000);
         sunLight.position.set(0, 0, 0);
-        sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
         this.scene.add(sunLight);
         
         // Ambient light
@@ -357,8 +353,6 @@ class SolarSystem {
         const planet = new THREE.Mesh(geometry, material);
         planet.userData = { ...planetData, objectType: 'planet' };
         planet.name = planetData.name.toLowerCase();
-        planet.castShadow = true;
-        planet.receiveShadow = true;
 
         this.createOrbit(planet.name, planetData.color, 0.85);
 
@@ -378,8 +372,6 @@ class SolarSystem {
         const dwarfPlanet = new THREE.Mesh(geometry, material);
         dwarfPlanet.userData = { ...dwarfPlanetData, objectType: 'dwarf-planet' };
         dwarfPlanet.name = dwarfPlanetData.name.toLowerCase();
-        dwarfPlanet.castShadow = true;
-        dwarfPlanet.receiveShadow = true;
         
         this.createOrbit(dwarfPlanet.name, dwarfPlanetData.color, 0.4);
         
@@ -433,8 +425,6 @@ class SolarSystem {
             cameraDistance: 2
         };
         moon.name = 'moon';
-        moon.castShadow = true;
-        moon.receiveShadow = true;
         
         this.scene.add(moon);
         this.celestialObjects.moon = moon;
@@ -605,7 +595,7 @@ class SolarSystem {
                 document.getElementById('index').classList.remove('open');
                 document.getElementById('index-toggle').setAttribute('aria-expanded', 'false');
             }
-            if (e.code === 'Space' && !e.target.closest('button, input, a')) {
+            if (e.code === 'Space' && !e.target.closest('button, input, select, summary, a')) {
                 e.preventDefault();
                 this.toggleAnimation();
             }
@@ -664,7 +654,7 @@ class SolarSystem {
                 const el = document.createElement('button');
                 el.className = 'label';
                 el.tabIndex = -1; // the object list is the keyboard route
-                el.textContent = obj.userData.name;
+                el.textContent = obj.userData.short || obj.userData.name;
                 el.addEventListener('click', () => this.navigateToObject(key));
                 host.appendChild(el);
                 return { el, obj, width: el.offsetWidth };
@@ -955,7 +945,7 @@ class SolarSystem {
             ['Orbital period', data.objectType === 'moon' ? '27.3 days' : data.orbitalPeriod && plural(data.orbitalPeriod, 'year')],
             ['Rotation period', data.rotationPeriod && plural(data.rotationPeriod, 'day')],
             ['Designation', data.designation],
-            ['Last perihelion', data.lastPerihelion],
+            ['Last perihelion', data.lastPerihelion && shortDate(data.lastPerihelion)],
             ['Classification', data.classification],
             ['Discovered', data.discoveryYear]
         ].filter(([, value]) => value)
@@ -1072,5 +1062,16 @@ class SolarSystem {
 
 // Initialize the application when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    new SolarSystem();
+    // Close the layer menu when you click away or press Escape
+    const layers = document.getElementById('layers');
+    addEventListener('pointerdown', (e) => { if (!layers.contains(e.target)) layers.open = false; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') layers.open = false; });
+
+    try {
+        new SolarSystem();
+    } catch (error) { // three.js did not download
+        console.error('Failed to start Orrery:', error);
+        document.getElementById('loading-text').textContent =
+            'The 3D library could not load. Check your connection, then reload.';
+    }
 });

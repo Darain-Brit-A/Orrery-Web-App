@@ -5,22 +5,25 @@ const CACHE_MS = 2 * 60 * 60 * 1000; // CelesTrak asks clients not to refetch so
 const GROUPS = {
     iss: { query: 'CATNR=25544', name: 'Space station', size: 28, icon: 'iss', color: 0xffffff, label: 'ISS' },
     hubble: { query: 'CATNR=20580', name: 'Space telescope', size: 26, icon: 'hubble', color: 0xd69bff, label: 'Hubble' },
-    starlink: { query: 'GROUP=starlink', name: 'Starlink', size: 2.4, color: 0x8fe0ff },
+    starlink: { query: 'GROUP=starlink', name: 'Starlink', size: 2, color: 0x8fe0ff },
     gps: { query: 'GROUP=gps-ops', name: 'GPS', size: 6, color: 0xf2b64c },
     weather: { query: 'GROUP=weather', name: 'Weather', size: 5, color: 0x6fd6a4 },
     geo: { query: 'GROUP=geo', name: 'Geostationary', size: 4, color: 0xff7d72 }
 };
 
 const $ = (id) => document.getElementById(id);
+const shortDate = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 // Earth-centred inertial km to scene units, north up
 const toScene = (p) => [p.x / EARTH_KM, p.z / EARTH_KM, -p.y / EARTH_KM];
 
 async function fetchElements(query) {
     const key = `tle:${query}`;
-    const cached = JSON.parse(localStorage.getItem(key) || 'null');
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(key)); } catch { /* storage blocked or bad entry */ }
     if (cached && Date.now() - cached.time < CACHE_MS) return cached.text;
     try {
-        const response = await fetch(`https://celestrak.org/NORAD/elements/gp.php?${query}&FORMAT=tle`);
+        const response = await fetch(`https://celestrak.org/NORAD/elements/gp.php?${query}&FORMAT=tle`,
+            { signal: AbortSignal.timeout(30000) }); // a silent server must not leave the page "loading"
         const text = await response.text();
         if (!response.ok || !/^1 /m.test(text)) throw new Error(`CelesTrak ${response.status}`);
         try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), text })); } catch { /* storage full */ }
@@ -35,14 +38,25 @@ function parseElements(text) {
     const lines = text.split(/\r?\n/).filter(Boolean);
     const satellites = [];
     for (let i = 0; i + 2 < lines.length; i += 3) {
-        const record = satellite.twoline2satrec(lines[i + 1], lines[i + 2]);
-        if (!record.error) satellites.push({ name: lines[i].trim(), record });
+        const [name, one, two] = [lines[i], lines[i + 1], lines[i + 2]];
+        if (!one.startsWith('1 ') || !two.startsWith('2 ')) continue;
+        const record = satellite.twoline2satrec(one, two);
+        // a damaged line gives NaN numbers without setting record.error
+        if (!record.error && Number.isFinite(record.jdsatepoch) && record.no > 0) {
+            satellites.push({ name: name.trim(), record });
+        }
     }
     return satellites;
 }
 
 const canvas = $('three-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+let renderer;
+try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (error) {
+    $('data-status').textContent = 'The 3D view could not start. Check that WebGL is enabled, then reload.';
+    throw error;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070a11);
@@ -197,7 +211,7 @@ function addGroup(id, satellites) {
     const geometry = new THREE.BufferGeometry()
         .setAttribute('position', new THREE.BufferAttribute(new Float32Array(satellites.length * 3), 3));
     const material = markerMaterial(config.icon || 'dot', config.color, config.size);
-    material.opacity = id === 'starlink' ? 0.6 : 1;
+    material.opacity = id === 'starlink' ? 0.38 : 1;
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;
     points.visible = document.querySelector(`[data-group="${id}"]`).checked;
@@ -264,7 +278,7 @@ function select(group, item) {
 }
 
 function readout() {
-    $('clock').textContent = new Date(simulated).toISOString().replace('T', '  ').slice(0, 20) + ' UTC';
+    $('clock').textContent = `${shortDate(simulated)}, ${new Date(simulated).toISOString().slice(11, 19)} UTC`;
     if (!selected || !selected.item.eci) return;
     const { item, group } = selected;
     const geo = satellite.eciToGeodetic(item.eci, satellite.gstime(new Date(simulated)));
@@ -279,7 +293,7 @@ function readout() {
         ['Inclination', `${THREE.MathUtils.radToDeg(item.record.inclo).toFixed(1)}°`],
         ['Catalogue number', item.record.satnum],
         // Predictions degrade as the time shown moves away from this
-        ['Orbit measured', new Date((item.record.jdsatepoch - 2440587.5) * 86400000).toISOString().slice(0, 10)]
+        ['Orbit measured', shortDate((item.record.jdsatepoch - 2440587.5) * 86400000)]
     ];
     const list = $('info-content');
     list.replaceChildren(...rows.map(([term, value]) => {
@@ -319,7 +333,7 @@ function sunDirection(date) {
 }
 
 function resetView() {
-    camera.position.set(0, 1.6, innerWidth <= 720 ? 9 : 5);
+    camera.position.set(0, 1.6, innerWidth <= 720 ? 7.5 : 5);
     controls.target.set(0, 0, 0);
 }
 
@@ -380,7 +394,7 @@ $('search').addEventListener('submit', (e) => {
     const query = $('query').value.trim().toUpperCase();
     if (!query) return;
     const matches = Object.values(groups).flatMap(group => group.satellites
-        .filter(item => item.name.toUpperCase().includes(query))
+        .filter(item => item.eci && item.name.toUpperCase().includes(query)) // no position: decayed
         .map(item => ({ group, item })));
     const match = matches.find(m => m.item.name.toUpperCase() === query) || matches[0];
     const loading = Object.keys(groups).length + failed < Object.keys(GROUPS).length;
