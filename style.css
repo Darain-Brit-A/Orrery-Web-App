@@ -82,11 +82,15 @@ select.field { width: auto; }
   .index { display: none; width: auto; right: var(--gap); top: auto; max-height: 50%; bottom: 150px; z-index: 40; }
   .index.open { display: block; }
   .index-toggle { display: inline-flex; }
-  .dock-row { gap: 6px; }
   .dock .btn:not(.btn--icon) { padding: 0 7px; font-size: 13px; }
-  .dock-row { gap: 4px; }
+  .dock-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  #play-pause { order: 1; width: 100%; }
+  input.field { order: 2; grid-column: span 2; }
+  select.field { order: 3; grid-column: span 2; }
+  .index-toggle, #today, #reset-view, .layers, #screenshot-btn { order: 4; width: 100%; }
+  .layers summary { width: 100%; }
   .dock { left: var(--gap); max-width: none; width: auto; }
-  input.field, select.field { order: 3; flex: 1 1 40%; min-width: 0; min-height: 44px; font-size: 13px; }
+  input.field, select.field { width: 100%; min-width: 0; min-height: 44px; font-size: 13px; }
   .info-panel { left: var(--gap); width: auto; max-height: 42%; min-height: 0; }
 }
 
