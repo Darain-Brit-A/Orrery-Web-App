@@ -17,7 +17,8 @@ const toScene = (p) => [p.x / EARTH_KM, p.z / EARTH_KM, -p.y / EARTH_KM];
 
 async function fetchElements(query) {
     const key = `tle:${query}`;
-    const cached = JSON.parse(localStorage.getItem(key) || 'null');
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(key)); } catch { /* storage blocked or bad entry */ }
     if (cached && Date.now() - cached.time < CACHE_MS) return cached.text;
     try {
         const response = await fetch(`https://celestrak.org/NORAD/elements/gp.php?${query}&FORMAT=tle`);
