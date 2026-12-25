@@ -181,7 +181,7 @@ class SolarSystem {
                     type: "Long-Period Comet", historicalSignificance: "Brightest comet since 1965", cameraDistance: 11
                 },
                 {
-                    name: "Churyumov-Gerasimenko", designation: "67P/Churyumov-Gerasimenko", orbitalPeriod: 6.4, perihelion: 20, aphelion: 85,
+                    name: "Churyumov-Gerasimenko", short: "67P", designation: "67P/Churyumov-Gerasimenko", orbitalPeriod: 6.4, perihelion: 20, aphelion: 85,
                     eccentricity: 0.641, inclination: 7.0, nucleusSize: 0.12, lastPerihelion: "2021-11-02",
                     nextPerihelion: "2028-03-15", tailLength: 45, brightness: 0.4, color: "#DDA0DD", orbitColor: "#DDA0DD",
                     info: "Target of ESA's Rosetta mission, which orbited the comet and landed the Philae probe on its surface in 2014.",
@@ -654,7 +654,7 @@ class SolarSystem {
                 const el = document.createElement('button');
                 el.className = 'label';
                 el.tabIndex = -1; // the object list is the keyboard route
-                el.textContent = obj.userData.name;
+                el.textContent = obj.userData.short || obj.userData.name;
                 el.addEventListener('click', () => this.navigateToObject(key));
                 host.appendChild(el);
                 return { el, obj, width: el.offsetWidth };
