@@ -381,7 +381,7 @@ $('search').addEventListener('submit', (e) => {
     const query = $('query').value.trim().toUpperCase();
     if (!query) return;
     const matches = Object.values(groups).flatMap(group => group.satellites
-        .filter(item => item.name.toUpperCase().includes(query))
+        .filter(item => item.eci && item.name.toUpperCase().includes(query)) // no position: decayed
         .map(item => ({ group, item })));
     const match = matches.find(m => m.item.name.toUpperCase() === query) || matches[0];
     const loading = Object.keys(groups).length + failed < Object.keys(GROUPS).length;
