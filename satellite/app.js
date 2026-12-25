@@ -12,6 +12,7 @@ const GROUPS = {
 };
 
 const $ = (id) => document.getElementById(id);
+const shortDate = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 // Earth-centred inertial km to scene units, north up
 const toScene = (p) => [p.x / EARTH_KM, p.z / EARTH_KM, -p.y / EARTH_KM];
 
@@ -276,7 +277,7 @@ function select(group, item) {
 }
 
 function readout() {
-    $('clock').textContent = new Date(simulated).toISOString().replace('T', '  ').slice(0, 20) + ' UTC';
+    $('clock').textContent = `${shortDate(simulated)}, ${new Date(simulated).toISOString().slice(11, 19)} UTC`;
     if (!selected || !selected.item.eci) return;
     const { item, group } = selected;
     const geo = satellite.eciToGeodetic(item.eci, satellite.gstime(new Date(simulated)));
@@ -291,7 +292,7 @@ function readout() {
         ['Inclination', `${THREE.MathUtils.radToDeg(item.record.inclo).toFixed(1)}°`],
         ['Catalogue number', item.record.satnum],
         // Predictions degrade as the time shown moves away from this
-        ['Orbit measured', new Date((item.record.jdsatepoch - 2440587.5) * 86400000).toISOString().slice(0, 10)]
+        ['Orbit measured', shortDate((item.record.jdsatepoch - 2440587.5) * 86400000)]
     ];
     const list = $('info-content');
     list.replaceChildren(...rows.map(([term, value]) => {

@@ -17,8 +17,8 @@ const isPhone = () => innerWidth <= 720;
 const now = new Date();
 const TODAY = Orbit.julianDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())));
 const isoDate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 10);
-const longDate = (iso) => new Date(`${iso}T00:00:00Z`)
-    .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const shortDate = (iso) => new Date(`${iso}T00:00:00Z`)
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 let offset = 0; // days from today
 let playing = false;
@@ -63,9 +63,9 @@ function showFacts() {
         return `${text} (${moons < 10 ? moons.toFixed(1) : Math.round(moons)}× the Moon’s distance)`;
     };
     const facts = [
-        [`From Earth on ${longDate(isoDate(jd))}`, orbitIsStale(a, jd)
+        [`From Earth on ${shortDate(isoDate(jd))}`, orbitIsStale(a, jd)
             ? `Not shown: the ${a.bentOn.slice(0, 4)} flyby changes this orbit` : distance(au)],
-        ['Next close flyby', flyby ? `${longDate(flyby.date)}, ${distance(flyby.au)} from Earth’s centre` : 'None listed'],
+        ['Next close flyby', flyby ? `${shortDate(flyby.date)}, ${distance(flyby.au)} from Earth’s centre` : 'None listed'],
         ['Size', a.size],
         ['One spin', a.spin],
         ['NASA class', a.hazardous ? 'Potentially hazardous: big, and its orbit passes near Earth’s' : 'Near-Earth asteroid, too small to be classed as hazardous'],
@@ -92,7 +92,7 @@ let highlight = () => {};
 let draw = () => {};
 
 function showDate() {
-    $('date').textContent = isoDate(TODAY + offset);
+    $('date').textContent = shortDate(isoDate(TODAY + offset));
     $('days').value = Math.floor(offset);
     showFacts();
     draw();

@@ -37,7 +37,7 @@ button.row:hover, .row[aria-current="true"] { background: var(--raised); }
 #about { color: var(--text-soft); line-height: 1.6; }
 
 .timebar { position: fixed; z-index: 25; left: var(--gap); right: var(--gap); bottom: var(--gap); max-width: 720px; margin-inline: auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
-#date { min-width: 92px; font-weight: 600; }
+#date { min-width: 96px; font-weight: 600; white-space: nowrap; }
 #days { flex: 1; min-width: 0; }
 #play { min-width: 68px; }
 

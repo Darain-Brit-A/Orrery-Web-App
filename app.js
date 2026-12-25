@@ -21,6 +21,7 @@ const FIRST_DAY = Orbit.julianDate(new Date('1800-01-01T00:00:00Z'));
 const LAST_DAY = Orbit.julianDate(new Date('2050-12-31T00:00:00Z'));
 const toISODate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 10);
 const AU_KM = 149597870.7;
+const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 class SolarSystem {
     constructor() {
         this.scene = null;
@@ -944,7 +945,7 @@ class SolarSystem {
             ['Orbital period', data.objectType === 'moon' ? '27.3 days' : data.orbitalPeriod && plural(data.orbitalPeriod, 'year')],
             ['Rotation period', data.rotationPeriod && plural(data.rotationPeriod, 'day')],
             ['Designation', data.designation],
-            ['Last perihelion', data.lastPerihelion],
+            ['Last perihelion', data.lastPerihelion && shortDate(data.lastPerihelion)],
             ['Classification', data.classification],
             ['Discovered', data.discoveryYear]
         ].filter(([, value]) => value)
