@@ -1072,5 +1072,11 @@ class SolarSystem {
 
 // Initialize the application when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    new SolarSystem();
+    try {
+        new SolarSystem();
+    } catch (error) { // three.js did not download
+        console.error('Failed to start Orrery:', error);
+        document.getElementById('loading-text').textContent =
+            'The 3D library could not load. Check your connection, then reload.';
+    }
 });
