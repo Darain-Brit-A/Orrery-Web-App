@@ -91,7 +91,10 @@ select.field { width: auto; }
   .layers summary { width: 100%; }
   .dock { left: var(--gap); max-width: none; width: auto; }
   input.field, select.field { width: 100%; min-width: 0; min-height: 44px; font-size: 13px; }
-  .info-panel { left: var(--gap); width: auto; max-height: 42%; min-height: 0; }
+  .info-panel { left: var(--gap); width: auto; max-height: 44%; min-height: 0; padding: 12px 14px; }
+  .info-panel dl { margin: 8px 0; }
+  .info-panel dl div { padding: 4px 0; }
+  .info-description { line-height: 1.45; }
 }
 
 @media (pointer: coarse) {
