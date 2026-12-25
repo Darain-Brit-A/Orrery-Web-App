@@ -1061,6 +1061,11 @@ class SolarSystem {
 
 // Initialize the application when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
+    // Close the layer menu when you click away or press Escape
+    const layers = document.getElementById('layers');
+    addEventListener('pointerdown', (e) => { if (!layers.contains(e.target)) layers.open = false; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') layers.open = false; });
+
     try {
         new SolarSystem();
     } catch (error) { // three.js did not download
