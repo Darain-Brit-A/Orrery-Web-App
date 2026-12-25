@@ -5,7 +5,7 @@ const CACHE_MS = 2 * 60 * 60 * 1000; // CelesTrak asks clients not to refetch so
 const GROUPS = {
     iss: { query: 'CATNR=25544', name: 'Space station', size: 28, icon: 'iss', color: 0xffffff, label: 'ISS' },
     hubble: { query: 'CATNR=20580', name: 'Space telescope', size: 26, icon: 'hubble', color: 0xd69bff, label: 'Hubble' },
-    starlink: { query: 'GROUP=starlink', name: 'Starlink', size: 2.4, color: 0x8fe0ff },
+    starlink: { query: 'GROUP=starlink', name: 'Starlink', size: 2, color: 0x8fe0ff },
     gps: { query: 'GROUP=gps-ops', name: 'GPS', size: 6, color: 0xf2b64c },
     weather: { query: 'GROUP=weather', name: 'Weather', size: 5, color: 0x6fd6a4 },
     geo: { query: 'GROUP=geo', name: 'Geostationary', size: 4, color: 0xff7d72 }
@@ -210,7 +210,7 @@ function addGroup(id, satellites) {
     const geometry = new THREE.BufferGeometry()
         .setAttribute('position', new THREE.BufferAttribute(new Float32Array(satellites.length * 3), 3));
     const material = markerMaterial(config.icon || 'dot', config.color, config.size);
-    material.opacity = id === 'starlink' ? 0.6 : 1;
+    material.opacity = id === 'starlink' ? 0.38 : 1;
     const points = new THREE.Points(geometry, material);
     points.frustumCulled = false;
     points.visible = document.querySelector(`[data-group="${id}"]`).checked;
@@ -332,7 +332,7 @@ function sunDirection(date) {
 }
 
 function resetView() {
-    camera.position.set(0, 1.6, innerWidth <= 720 ? 9 : 5);
+    camera.position.set(0, 1.6, innerWidth <= 720 ? 7.5 : 5);
     controls.target.set(0, 0, 0);
 }
 
