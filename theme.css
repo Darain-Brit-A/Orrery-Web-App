@@ -10,6 +10,10 @@
   --line-strong: rgba(176, 193, 232, 0.26);
   --text: #e9ecf5;
   --muted: #9aa4bc;
+  --text-soft: #c6cde0;
+  --raised-hover: #202839;
+  --title-panel: 650 18px/1.2 var(--font);
+  --title-object: 650 24px/1.2 var(--font);
   --accent: #f2b64c;
   --accent-ink: #1c1203;
   --ok: #6fd6a4;
@@ -79,7 +83,7 @@ button, select, input { font: inherit; color: inherit; }
   font-weight: 500; cursor: pointer; white-space: nowrap;
   transition: background-color .15s var(--ease), border-color .15s var(--ease), transform .12s var(--ease);
 }
-@media (hover: hover) { .btn:hover { border-color: var(--line-strong); background: #202839; } }
+@media (hover: hover) { .btn:hover { border-color: var(--line-strong); background: var(--raised-hover); } }
 .btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

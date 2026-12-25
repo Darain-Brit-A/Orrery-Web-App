@@ -13,7 +13,7 @@
 
 summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary h1 { font-size: 18px; font-weight: 650; font-stretch: 80%; line-height: 1.2; }
+summary h1 { font: var(--title-panel); font-stretch: 80%; }
 .summary-hint::after { content: 'Show'; color: var(--muted); font-size: 12px; }
 [open] .summary-hint::after { content: 'Hide'; }
 .note { color: var(--muted); font-size: 12px; margin: 10px 0 6px; }
@@ -29,12 +29,12 @@ button.row:hover, .row[aria-current="true"] { background: var(--raised); }
 .row--ref { cursor: default; color: var(--muted); }
 
 #detail header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-#detail h2 { font-size: 24px; font-weight: 650; font-stretch: 80%; }
+#detail h2 { font: var(--title-object); font-stretch: 80%; }
 #facts { margin: 12px 0; }
 #facts div { padding: 7px 0; border-top: 1px solid var(--line); }
 #facts dt { color: var(--muted); font-size: 12px; }
 #facts dd { margin: 0; font-weight: 500; }
-#about { color: #c6cde0; line-height: 1.6; }
+#about { color: var(--text-soft); line-height: 1.6; }
 
 .timebar { position: fixed; z-index: 25; left: var(--gap); right: var(--gap); bottom: var(--gap); max-width: 720px; margin-inline: auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
 #date { min-width: 92px; font-weight: 600; }
