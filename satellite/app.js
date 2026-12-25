@@ -36,8 +36,13 @@ function parseElements(text) {
     const lines = text.split(/\r?\n/).filter(Boolean);
     const satellites = [];
     for (let i = 0; i + 2 < lines.length; i += 3) {
-        const record = satellite.twoline2satrec(lines[i + 1], lines[i + 2]);
-        if (!record.error) satellites.push({ name: lines[i].trim(), record });
+        const [name, one, two] = [lines[i], lines[i + 1], lines[i + 2]];
+        if (!one.startsWith('1 ') || !two.startsWith('2 ')) continue;
+        const record = satellite.twoline2satrec(one, two);
+        // a damaged line gives NaN numbers without setting record.error
+        if (!record.error && Number.isFinite(record.jdsatepoch) && record.no > 0) {
+            satellites.push({ name: name.trim(), record });
+        }
     }
     return satellites;
 }
