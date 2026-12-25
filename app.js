@@ -605,7 +605,7 @@ class SolarSystem {
                 document.getElementById('index').classList.remove('open');
                 document.getElementById('index-toggle').setAttribute('aria-expanded', 'false');
             }
-            if (e.code === 'Space' && !e.target.closest('button, input, a')) {
+            if (e.code === 'Space' && !e.target.closest('button, input, select, summary, a')) {
                 e.preventDefault();
                 this.toggleAnimation();
             }
