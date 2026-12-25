@@ -259,8 +259,6 @@ class SolarSystem {
         });
         this.handleResize();
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        this.renderer.shadowMap.enabled = false; // distances are squashed, so shadows would be false
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
     
     setupControls() {
@@ -276,9 +274,6 @@ class SolarSystem {
         // Sun light
         const sunLight = new THREE.PointLight(0xffffff, 1.25, 1000);
         sunLight.position.set(0, 0, 0);
-        sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
         this.scene.add(sunLight);
         
         // Ambient light
@@ -357,8 +352,6 @@ class SolarSystem {
         const planet = new THREE.Mesh(geometry, material);
         planet.userData = { ...planetData, objectType: 'planet' };
         planet.name = planetData.name.toLowerCase();
-        planet.castShadow = true;
-        planet.receiveShadow = true;
 
         this.createOrbit(planet.name, planetData.color, 0.85);
 
@@ -378,8 +371,6 @@ class SolarSystem {
         const dwarfPlanet = new THREE.Mesh(geometry, material);
         dwarfPlanet.userData = { ...dwarfPlanetData, objectType: 'dwarf-planet' };
         dwarfPlanet.name = dwarfPlanetData.name.toLowerCase();
-        dwarfPlanet.castShadow = true;
-        dwarfPlanet.receiveShadow = true;
         
         this.createOrbit(dwarfPlanet.name, dwarfPlanetData.color, 0.4);
         
@@ -433,8 +424,6 @@ class SolarSystem {
             cameraDistance: 2
         };
         moon.name = 'moon';
-        moon.castShadow = true;
-        moon.receiveShadow = true;
         
         this.scene.add(moon);
         this.celestialObjects.moon = moon;
