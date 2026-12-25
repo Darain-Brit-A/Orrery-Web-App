@@ -22,7 +22,8 @@ async function fetchElements(query) {
     try { cached = JSON.parse(localStorage.getItem(key)); } catch { /* storage blocked or bad entry */ }
     if (cached && Date.now() - cached.time < CACHE_MS) return cached.text;
     try {
-        const response = await fetch(`https://celestrak.org/NORAD/elements/gp.php?${query}&FORMAT=tle`);
+        const response = await fetch(`https://celestrak.org/NORAD/elements/gp.php?${query}&FORMAT=tle`,
+            { signal: AbortSignal.timeout(30000) }); // a silent server must not leave the page "loading"
         const text = await response.text();
         if (!response.ok || !/^1 /m.test(text)) throw new Error(`CelesTrak ${response.status}`);
         try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), text })); } catch { /* storage full */ }
