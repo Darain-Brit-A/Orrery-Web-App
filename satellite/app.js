@@ -43,7 +43,13 @@ function parseElements(text) {
 }
 
 const canvas = $('three-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+let renderer;
+try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (error) {
+    $('data-status').textContent = 'The 3D view could not start. Check that WebGL is enabled, then reload.';
+    throw error;
+}
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070a11);
